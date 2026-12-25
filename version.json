@@ -1,0 +1,5 @@
+{
+  "version": "3.4",
+  "url": "https://github.com/RoberaET/customsadp/releases",
+  "notes": "Custom SADP v3.4: two-stage fast scan, Layer-2 SADP multicast, one-click activation, Live View & Grid View, NVR health, batch rename/IP/NTP/reboot, conflict alerts, PDF handover report, and Windows tray app."
+}
