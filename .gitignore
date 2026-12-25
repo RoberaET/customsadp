@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# PyInstaller build artifacts (rebuild with build_exe.bat)
+build/
+dist/
+
+# OS / Editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

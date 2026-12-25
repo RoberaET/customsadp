@@ -1,0 +1,4714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custom SADP</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<style>
+:root{
+  --paper:#e8ebed;
+  --sheet:#f9fafa;
+  --ink:#14202b;
+  --steel:#58646e;
+  --rule:#c8cfd4;
+  --rule-soft:#dde2e5;
+  --blue:#1b4f9c;
+  --blue-dark:#143c78;
+  --blue-soft:#eaf0f9;
+  --amber:#f2a900;
+  --amber-soft:#fff8e6;
+  --ok:#2b7a4b;
+  --ok-soft:#eaf5ee;
+  --bad:#b3362a;
+  --bad-soft:#fbecea;
+  --warn:#946700;
+  --display:Bahnschrift,"DIN Alternate","Arial Narrow",system-ui,"Segoe UI",sans-serif;
+  --body:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --data:Consolas,"SF Mono","Cascadia Mono","Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(rgba(20,32,43,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(20,32,43,.045) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font:14px/1.5 var(--body);
+}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* Header */
+.top{border-bottom:3px solid var(--ink);background:var(--sheet)}
+.top-in{
+  max-width:1520px;margin:auto;padding:20px 28px 16px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+}
+.title-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.title{
+  margin:0;font:700 34px/1.1 var(--display);
+  font-variation-settings:"wdth" 80;
+  letter-spacing:.04em;text-transform:uppercase;
+}
+.ver{
+  font:700 11px/1 var(--data);padding:4px 7px;
+  background:var(--ink);color:var(--amber);letter-spacing:.06em;border-radius:2px;
+}
+.sub{margin:6px auto 0;color:var(--steel);max-width:64ch;font-size:13.5px}
+.top-side{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.credit{
+  display:flex;align-items:stretch;color:var(--ink);
+  border:1.5px solid var(--ink);background:#fff;
+}
+.credit i{width:9px;background:var(--amber);border-right:1.5px solid var(--ink)}
+.credit span{padding:5px 11px 6px;font:600 12.5px/1.2 var(--display);letter-spacing:.02em}
+.credit a{color:inherit;text-decoration:none}
+.credit a:hover{text-decoration:underline;color:var(--blue)}
+.credit b{font-weight:800;letter-spacing:.12em}
+.link{display:flex;align-items:center;gap:7px;color:var(--steel);font-size:12px}
+.link:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--steel)}
+.link.ok:before{background:var(--ok)}
+.link.off:before{background:var(--bad)}
+
+/* Layout */
+.wrap{max-width:1520px;margin:auto;padding:24px 28px 60px}
+.grid{display:grid;grid-template-columns:346px minmax(0,1fr);gap:30px;align-items:start}
+.grid>*{min-width:0}
+
+/* Sidebar */
+.side-card{
+  background:var(--sheet);border:1px solid var(--ink);padding:18px 18px 20px;
+}
+h2{margin:0 0 3px;font:700 19px/1.2 var(--display);font-variation-settings:"wdth" 85}
+.hint{margin:0 0 14px;color:var(--steel);font-size:12.5px;line-height:1.45}
+.field{margin:0 0 12px}
+.field label{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:12px;font-weight:600;color:var(--steel);margin-bottom:4px;
+}
+input,select,textarea{
+  width:100%;background:#fff;border:1px solid #aab3ba;border-radius:2px;
+  padding:8px 10px;color:var(--ink);font:13px var(--body);
+}
+textarea{resize:vertical;min-height:42px}
+.mono-input{font-family:var(--data);font-size:12.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pass-wrap{position:relative;display:flex}
+.pass-wrap input{padding-right:54px}
+.pass-toggle{
+  position:absolute;right:1px;top:1px;bottom:1px;border:0;border-left:1px solid #dde2e5;
+  background:#f4f6f7;color:var(--steel);font:600 11px var(--body);padding:0 9px;cursor:pointer;
+}
+.pass-toggle:hover{color:var(--ink);background:#e8edf1}
+.chk-inline{
+  display:flex;align-items:center;gap:7px;font-size:12px;color:var(--steel);
+  margin:0 0 12px;cursor:pointer;user-select:none;
+}
+.chk-inline input{width:auto;margin:0}
+
+/* Detected subnet chips */
+.chips-row{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 2px}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid #aab3ba;background:#fff;color:var(--ink);
+  font:600 11.5px var(--data);padding:3px 8px;border-radius:2px;cursor:pointer;
+}
+.chip:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .badge-n{
+  font:700 10.5px var(--body);background:rgba(20,32,43,.09);
+  padding:1px 5px;border-radius:2px;color:inherit;
+}
+.chip.active .badge-n{background:rgba(255,255,255,.2)}
+
+/* Buttons */
+.btn{
+  border:1.5px solid var(--blue);border-radius:2px;background:var(--blue);color:#fff;
+  padding:8px 14px;font:600 13px var(--body);cursor:pointer;white-space:nowrap;
+}
+.btn:hover{background:var(--blue-dark);border-color:var(--blue-dark)}
+.btn:disabled{opacity:.48;cursor:not-allowed}
+.btn.secondary{background:#fff;color:var(--blue)}
+.btn.secondary:hover{background:var(--blue);color:#fff}
+.btn.secondary:disabled:hover{background:#fff;color:var(--blue)}
+.btn.danger{background:#fff;border-color:var(--bad);color:var(--bad)}
+.btn.danger:hover{background:var(--bad);color:#fff}
+.btn.ghost{background:transparent;border-color:#aab3ba;color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn-row{display:flex;gap:8px;margin-top:4px}
+.btn-row .btn{flex:1}
+
+/* Real Scan Progress Card */
+.scan-progress{
+  margin-top:14px;padding:12px;background:#fff;border:1.5px solid var(--ink);
+  display:none;
+}
+.scan-progress.visible{display:block}
+.scan-progress.is-error{border-color:var(--bad);background:var(--bad-soft)}
+.scan-progress.is-done{border-color:var(--ok)}
+.scan-progress.is-cancelled{border-color:var(--amber)}
+.prog-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.prog-stage{
+  font:700 12px/1.2 var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);
+}
+.prog-pct{
+  font:700 22px/1 var(--display);font-variation-settings:"wdth" 85;color:var(--blue);
+  font-variant-numeric:tabular-nums;
+}
+.scan-progress.is-done .prog-pct{color:var(--ok)}
+.scan-progress.is-error .prog-pct{color:var(--bad)}
+.scan-progress.is-cancelled .prog-pct{color:var(--warn)}
+.prog-track{
+  position:relative;height:12px;background:#dfe4e8;border:1px solid #aab3ba;
+  overflow:hidden;border-radius:1px;
+}
+.prog-fill{
+  height:100%;width:0%;background:var(--blue);
+  transition:width .16s ease-out;
+}
+.scan-progress.is-running .prog-fill{
+  background-image:linear-gradient(
+    -45deg,
+    rgba(255,255,255,.18) 25%,transparent 25%,transparent 50%,
+    rgba(255,255,255,.18) 50%,rgba(255,255,255,.18) 75%,transparent 75%,transparent
+  );
+  background-size:20px 20px;
+  animation:stripes .7s linear infinite;
+}
+.scan-progress.is-done .prog-fill{background:var(--ok);background-image:none;animation:none}
+.scan-progress.is-cancelled .prog-fill{background:var(--amber);background-image:none;animation:none}
+.scan-progress.is-error .prog-fill{background:var(--bad);background-image:none;animation:none}
+.prog-divider{
+  position:absolute;top:0;bottom:0;left:70%;width:1.5px;background:rgba(20,32,43,.35);
+  pointer-events:none;
+}
+@keyframes stripes{from{background-position:0 0}to{background-position:20px 0}}
+.prog-scale{
+  display:flex;justify-content:space-between;font:10.5px/1.2 var(--data);color:var(--steel);
+  margin:3px 0 8px;
+}
+.prog-msg{
+  font:12px/1.35 var(--data);color:var(--ink);
+  word-break:break-word;min-height:32px;padding:6px 8px;
+  background:#f4f6f7;border-left:3px solid var(--blue);
+}
+.scan-progress.is-done .prog-msg{border-left-color:var(--ok);background:var(--ok-soft)}
+.scan-progress.is-cancelled .prog-msg{border-left-color:var(--amber);background:var(--amber-soft)}
+.scan-progress.is-error .prog-msg{border-left-color:var(--bad);background:#fff}
+.prog-stats{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;
+}
+.prog-stat{
+  padding:5px 7px;background:#f9fafa;border:1px solid var(--rule-soft);
+  display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;
+}
+.prog-stat span{color:var(--steel)}
+.prog-stat b{font:700 12px var(--data);color:var(--ink)}
+.prog-log-wrap{margin-top:8px}
+.prog-log-wrap summary{
+  font-size:11.5px;font-weight:600;color:var(--steel);cursor:pointer;user-select:none;
+}
+.prog-log-wrap summary:hover{color:var(--ink)}
+.prog-log{
+  margin-top:6px;max-height:160px;overflow:auto;background:#14202b;color:#d6e1ea;
+  padding:7px 9px;font:11px/1.45 var(--data);border-radius:2px;
+}
+.prog-log div{white-space:pre-wrap;word-break:break-word}
+.prog-log .log-ok{color:#7ee2a8}
+.prog-log .log-open{color:#8cc8ff}
+.prog-log .log-warn{color:#f5c85c}
+.prog-log .log-err{color:#f39289}
+
+.small{font-size:12px;color:var(--steel);margin-top:8px}
+.notice{
+  margin-top:14px;padding:9px 11px;border-left:3px solid var(--amber);
+  background:#fff;font-size:12px;color:var(--steel);
+}
+.notice strong{color:var(--ink)}
+.notice.danger{border-left-color:var(--bad);background:var(--bad-soft)}
+
+/* Main area */
+.statusline{
+  display:flex;flex-wrap:wrap;background:var(--sheet);
+  border:1px solid var(--ink);margin-bottom:22px;
+}
+.statusline>div{
+  flex:1 1 130px;padding:11px 16px 10px;border-right:1px solid var(--rule);
+}
+.statusline>div:last-child{border-right:0}
+.statusline b{display:block;font:700 28px/1 var(--display);font-variation-settings:"wdth" 85}
+.statusline span{font-size:12px;color:var(--steel)}
+.statusline .err b.on{color:var(--bad)}
+.statusline .ok-box b.on{color:var(--ok)}
+
+.inv-head{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  gap:14px;flex-wrap:wrap;
+}
+.inv-head .hint{margin:0}
+.inv-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.toolbar{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;margin:14px 0 6px;flex-wrap:wrap;
+}
+.toolbar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1 1 280px}
+.toolbar-left input[type="search"],.toolbar-left input[type="text"]{width:min(320px,100%)}
+.toolbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sel-count{font-size:12px;color:var(--steel);white-space:nowrap}
+.group-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.rule-banner{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--steel);
+  margin-top:4px;
+}
+.rule-banner code{
+  font:700 11.5px var(--data);background:#e3e8ec;color:var(--ink);
+  padding:1px 6px;border-radius:2px;
+}
+
+/* Group cards */
+.floor{margin-top:18px;background:var(--sheet);border:1px solid var(--rule)}
+.floor-head{
+  display:flex;align-items:center;gap:12px;padding:0 14px 0 0;
+  border-bottom:1px solid var(--ink);
+}
+.floor-code{
+  align-self:stretch;display:grid;place-items:center;min-width:52px;
+  padding:6px 10px;background:var(--ink);color:#fff;
+  font:700 16px var(--display);letter-spacing:.04em;
+}
+.floor.unknown .floor-code{
+  background:#fff;color:var(--steel);box-shadow:inset 0 0 0 1px var(--steel);
+}
+.floor.auto .floor-code{background:var(--blue)}
+.floor-name{font-weight:650}
+.floor-sub{font:11.5px var(--data);color:var(--steel)}
+.floor-count{margin-left:auto;font-size:12px;color:var(--steel)}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:880px;font-size:13px}
+th{
+  text-align:left;font-weight:600;font-size:11.5px;color:var(--steel);
+  padding:8px 12px;border-bottom:1px solid var(--rule);white-space:nowrap;
+}
+td{
+  padding:9px 12px;border-bottom:1px solid var(--rule-soft);vertical-align:top;
+}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#eef2f6}
+tbody tr.is-selected{background:var(--blue-soft)}
+td.chk,th.chk{padding-right:4px;width:30px}
+.mono,.num{font-family:var(--data);font-size:12.5px}
+.num{color:var(--steel)}
+.muted{color:#8c969d}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;color:var(--ok)}
+.st:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.bad{color:var(--bad)}
+.st.warn{color:var(--warn)}
+.st.info{color:var(--steel)}
+.tag-cap{
+  display:inline-block;margin-left:6px;font:600 10.5px var(--data);
+  padding:1px 5px;background:#e6edf5;color:var(--blue);border-radius:2px;
+}
+
+.empty{
+  padding:46px 18px;text-align:center;color:var(--steel);
+  background:var(--sheet);border:1px dashed #aab3ba;margin-top:16px;
+}
+.empty b{display:block;color:var(--ink);font:700 18px var(--display);margin-bottom:4px}
+.footer{margin-top:26px;color:var(--steel);font-size:12px}
+
+/* Modals */
+.overlay{
+  position:fixed;inset:0;background:rgba(20,32,43,.55);
+  display:none;align-items:flex-start;justify-content:center;
+  padding:32px 16px;overflow:auto;z-index:50;
+}
+.overlay.open{display:flex}
+.panel{background:var(--sheet);border:1.5px solid var(--ink);max-width:900px;width:100%}
+.panel-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:14px 20px;border-bottom:1px solid var(--ink);
+}
+.panel-head h2{margin:0}
+.panel-close{
+  background:0 0;border:0;font:700 22px/1 var(--display);
+  color:var(--steel);cursor:pointer;padding:2px 6px;
+}
+.panel-close:hover{color:var(--ink)}
+.panel-body{padding:18px 20px 20px}
+.panel-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+
+.sel-list{
+  max-height:130px;overflow:auto;border:1px solid var(--rule);background:#fff;
+  padding:8px 10px;margin:0 0 14px;font-size:12.5px;font-family:var(--data);
+}
+.sel-list div{padding:2px 0}
+.preview-table{width:100%;min-width:0;border-collapse:collapse;font-size:12.5px;margin:12px 0}
+.preview-table th{
+  text-align:left;color:var(--steel);font-weight:600;padding:6px 10px;
+  border-bottom:1px solid var(--rule);white-space:nowrap;
+}
+.preview-table td{
+  padding:7px 10px;border-bottom:1px solid var(--rule-soft);font-family:var(--data);
+}
+.preview-table td.name,.preview-table td.result{font-family:var(--body)}
+.arrow{color:var(--steel);padding:0 4px;text-align:center}
+.result-ok{color:var(--ok);font-weight:600}
+.result-bad{color:var(--bad);font-weight:600}
+.result-warn{color:var(--warn);font-weight:600}
+
+/* Classification Rule Editor */
+.cls-section{
+  padding:14px;background:#fff;border:1px solid var(--rule);margin-bottom:14px;
+}
+.cls-section h3{
+  margin:0 0 4px;font:700 14px/1.2 var(--display);
+  text-transform:uppercase;letter-spacing:.03em;
+}
+.rules-table{width:100%;min-width:0;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+.rules-table th{padding:6px 6px;border-bottom:1px solid var(--ink)}
+.rules-table td{padding:5px 6px;border-bottom:1px solid var(--rule-soft);vertical-align:middle}
+.rules-table input[type="text"]{padding:5px 7px;font-size:12.5px}
+.rules-table input.rule-match,.rules-table input.rule-badge{font-family:var(--data)}
+.rules-table input[type="checkbox"]{width:auto;margin:0}
+.rule-ops{display:flex;gap:4px;white-space:nowrap}
+.icon-btn{
+  border:1px solid #c8cfd4;background:#fff;color:var(--steel);
+  font:700 12px/1 var(--body);width:26px;height:26px;border-radius:2px;cursor:pointer;
+}
+.icon-btn:hover{border-color:var(--ink);color:var(--ink)}
+.icon-btn.del:hover{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.pattern-err{color:var(--bad);font-size:12px;margin-top:4px;font-weight:600}
+.preset-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px;align-items:center}
+.preset-bar span{font-size:11.5px;color:var(--steel);font-weight:600}
+.live-preview-wrap{max-height:190px;overflow:auto;border:1px solid var(--rule-soft);margin-top:8px}
+.live-preview-wrap table{min-width:0;font-size:12px}
+.live-preview-wrap th,.live-preview-wrap td{padding:5px 8px}
+
+/* Live View & Rename additions */
+.live-controls{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  margin-bottom:10px;
+}
+.live-controls-left,.live-controls-right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.live-controls select{width:auto;padding:5px 8px;font-size:12.5px}
+.live-stage{
+  position:relative;background:#0e1720;border:1.5px solid var(--ink);
+  min-height:280px;max-height:68vh;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+.live-stage img{
+  display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;
+}
+.live-overlay-msg{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:6px;padding:20px;text-align:center;
+  background:rgba(14,23,32,.86);color:#e4edf5;font-size:13px;
+}
+.live-overlay-msg b{font:700 16px var(--display);letter-spacing:.02em}
+.live-stats{
+  display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;
+  font:12px var(--data);color:var(--steel);
+}
+.live-stats b{color:var(--ink)}
+.live-auth-bar{
+  margin-top:10px;padding:10px 12px;background:var(--bad-soft);
+  border-left:3px solid var(--bad);display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;
+}
+.live-auth-bar .field{margin:0;flex:1 1 150px}
+.btn-sadp{
+  width:100%;margin-top:7px;background:#fff;border:1.5px solid var(--ink);
+  color:var(--ink);font:600 12.5px var(--body);padding:7px 12px;border-radius:2px;cursor:pointer;
+}
+.btn-sadp:hover{background:var(--ink);color:#fff}
+.btn-sadp:disabled{opacity:.48;cursor:not-allowed}
+.row-view-btn{
+  border:1px solid #aab3ba;background:#fff;color:var(--blue);
+  font:600 11.5px var(--body);padding:3px 8px;border-radius:2px;cursor:pointer;white-space:nowrap;
+}
+.row-view-btn:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.row-view-btn:disabled{opacity:.4;cursor:not-allowed}
+.row-health-btn{
+  border:1px solid #aab3ba;background:#fff;color:var(--ink);
+  font:600 11.5px var(--body);padding:3px 8px;border-radius:2px;cursor:pointer;white-space:nowrap;margin-left:4px;
+}
+.row-health-btn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row-activate-btn{
+  border:1px solid var(--amber);background:var(--amber-soft);color:#6e4c00;
+  font:700 11.5px var(--body);padding:3px 9px;border-radius:2px;cursor:pointer;white-space:nowrap;
+}
+.row-activate-btn:hover{background:var(--amber);color:var(--ink)}
+.row-acts{display:flex;gap:4px;align-items:center;white-space:nowrap}
+.health-meta{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px;
+}
+.health-stat{
+  padding:8px 10px;background:#fff;border:1px solid var(--rule);
+}
+.health-stat span{display:block;font-size:11px;color:var(--steel)}
+.health-stat b{font:700 14px var(--data);color:var(--ink)}
+.hdd-bar{
+  height:9px;background:#dfe4e8;border:1px solid #aab3ba;border-radius:1px;overflow:hidden;min-width:110px;
+}
+.hdd-bar i{display:block;height:100%;background:var(--blue)}
+.hdd-bar i.high{background:var(--amber)}
+.hdd-bar i.full{background:var(--bad)}
+.pw-rules{
+  list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--steel);
+}
+.pw-rules li.ok{color:var(--ok);font-weight:600}
+.pw-rules li.ok:before{content:"✓ "}
+.pw-rules li:not(.ok):before{content:"○ "}
+.sadp-meta{font:11px/1.35 var(--data);color:var(--steel);margin-top:2px}
+.rename-mode-bar{display:flex;gap:6px;margin-bottom:12px}
+.rename-table input[type="text"]{padding:5px 7px;font-size:12.5px;font-family:var(--data)}
+.warn-len{color:var(--warn);font-size:11px;font-weight:600}
+
+/* Camera Grid View */
+#liveOverlay{z-index:60}
+.grid-panel{max-width:1420px;width:100%}
+.grid-controls{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  margin-bottom:10px;
+}
+.grid-controls-left,.grid-controls-right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid-controls select{width:auto;padding:5px 8px;font-size:12.5px}
+.grid-page-info{font:12px var(--data);color:var(--steel);white-space:nowrap}
+.cam-grid{
+  display:grid;gap:10px;
+  grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
+  background:#091017;border:1.5px solid var(--ink);padding:10px;
+  min-height:240px;max-height:70vh;overflow:auto;
+}
+.cam-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cam-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cam-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cam-tile{
+  position:relative;aspect-ratio:16/9;background:#0e1720;border:1px solid #2b3a47;
+  overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.cam-tile:hover{border-color:var(--amber)}
+.cam-tile img{width:100%;height:100%;object-fit:contain;display:block}
+.cam-tile-head{
+  position:absolute;left:0;right:0;top:0;
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:4px 7px;background:linear-gradient(to bottom,rgba(9,16,23,.82),rgba(9,16,23,0));
+  color:#f0f5f9;font:600 11.5px/1.2 var(--body);pointer-events:none;
+}
+.cam-tile-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cam-tile-foot{
+  position:absolute;left:0;right:0;bottom:0;
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:4px 7px;background:linear-gradient(to top,rgba(9,16,23,.82),rgba(9,16,23,0));
+  color:#c6d3df;font:11px/1.2 var(--data);pointer-events:none;
+}
+.cam-dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;
+  background:#7c8a96;margin-right:4px;vertical-align:middle;
+}
+.cam-dot.live{background:#4cd17b}
+.cam-dot.err{background:#ef6a5e}
+.cam-dot.auth{background:var(--amber)}
+.cam-tile-msg{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;padding:10px;text-align:center;
+  color:#b9c8d5;font-size:11.5px;background:rgba(14,23,32,.78);pointer-events:none;
+}
+.cam-tile-msg.err{color:#f6a29a}
+.cam-tile-msg b{font:700 12.5px var(--display);color:#e7eff6}
+.grid-floor-btn{
+  border:1px solid #aab3ba;background:#fff;color:var(--ink);
+  font:600 11.5px var(--body);padding:3px 9px;border-radius:2px;cursor:pointer;
+}
+.grid-floor-btn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media(max-width:850px){
+  .cam-grid.cols-3,.cam-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .cam-grid,.cam-grid.cols-2,.cam-grid.cols-3,.cam-grid.cols-4{grid-template-columns:1fr}
+}
+
+/* Conflict alert & settings */
+.conflict-banner{
+  margin:10px 0 6px;padding:10px 12px;border:1.5px solid var(--bad);
+  border-left-width:4px;background:var(--bad-soft);font-size:12.5px;color:var(--ink);
+}
+.conflict-banner strong{color:var(--bad)}
+.conflict-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.conflict-chip{
+  border:1px solid var(--bad);background:#fff;color:var(--bad);
+  font:600 11.5px var(--data);padding:2px 8px;border-radius:2px;cursor:pointer;
+}
+.conflict-chip:hover{background:var(--bad);color:#fff}
+tbody tr.is-conflict{background:#fdf2f1}
+tbody tr.is-conflict:hover{background:#fae5e3}
+.tag-dup{
+  display:inline-block;margin-left:5px;font:700 10px var(--data);
+  padding:1px 5px;background:var(--bad);color:#fff;border-radius:2px;letter-spacing:.03em;
+}
+.settings-btn{
+  border:1px solid #aab3ba;background:#fff;color:var(--ink);
+  font:600 12px var(--body);padding:4px 10px;border-radius:2px;cursor:pointer;
+}
+.settings-btn:hover{border-color:var(--ink);background:var(--ink);color:#fff}
+
+.hidden{display:none!important}
+
+@media(max-width:1200px){
+  .wrap{padding:20px 20px 52px}
+  .grid{grid-template-columns:312px minmax(0,1fr);gap:22px}
+}
+@media(max-width:1060px){
+  .grid{grid-template-columns:1fr;gap:20px}
+  .side-card{padding:16px}
+  .grid-panel{max-width:100%}
+}
+@media(max-width:768px){
+  .top-in{padding:16px 16px 14px;gap:8px}
+  .title{font-size:28px}
+  .wrap{padding:16px 14px 44px}
+  .inv-head{align-items:stretch;gap:10px}
+  .inv-actions{width:100%}
+  .inv-actions .btn{flex:1 1 auto;text-align:center}
+  .toolbar{flex-direction:column;align-items:stretch;gap:10px}
+  .toolbar-left{flex:1 1 auto;width:100%}
+  .toolbar-left input[type="search"],.toolbar-left input[type="text"]{width:100%}
+  .toolbar-right{width:100%;justify-content:flex-start}
+  .toolbar-right .btn{flex:1 1 calc(50% - 5px);text-align:center}
+  .overlay{padding:14px 10px}
+  .panel-head{padding:12px 14px}
+  .panel-head h2{font-size:17px}
+  .panel-body{padding:14px}
+  .live-controls,.grid-controls{flex-direction:column;align-items:stretch}
+  .live-controls-left,.live-controls-right,.grid-controls-left,.grid-controls-right{width:100%;justify-content:flex-start}
+  .live-controls select,.grid-controls select{flex:1 1 130px}
+  .cam-grid{max-height:62vh}
+}
+@media(max-width:650px){
+  .title{font-size:24px}
+  .sub{font-size:12.5px}
+  .statusline>div{flex:1 1 33.33%;padding:10px 10px;border-bottom:1px solid var(--rule)}
+  .statusline b{font-size:24px}
+  .two{grid-template-columns:1fr!important;gap:0}
+  .panel-actions{flex-direction:column-reverse;align-items:stretch}
+  .panel-actions>div{display:flex;flex-direction:column;gap:8px;width:100%}
+  .panel-actions .btn{width:100%;text-align:center}
+  .health-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .credit span{font-size:11.5px;padding:4px 9px 5px}
+}
+@media(max-width:480px){
+  .statusline>div{flex:1 1 100%;border-right:0}
+  .statusline>div:last-child{border-bottom:0}
+  .toolbar-right .btn{flex:1 1 100%}
+  .inv-actions .btn{flex:1 1 100%}
+  .btn-row{flex-direction:column}
+  .prog-stats{grid-template-columns:1fr}
+  .floor-head{flex-wrap:wrap;padding-right:10px;gap:8px}
+  .floor-count{margin-left:0}
+}
+html,body{overflow-x:hidden}
+@media(prefers-reduced-motion:reduce){
+  .prog-fill{transition:none;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div>
+      <div class="title-row">
+        <h1 class="title">Custom SADP</h1>
+        <span class="ver">v3.4</span>
+      </div>
+      <p class="sub">HUSS HUSS HUSS HUSS</p>
+      <p class="sub" style="margin-top:2px;font-weight:700;color:var(--ink)">am the fucking GOAT</p>
+    </div>
+    <div class="top-side">
+      <div class="credit"><i></i><span>Developed by <a href="https://robera.vercel.app" target="_blank" rel="noopener"><b>ROBERA</b></a></span></div>
+      <div class="link" id="serviceState">Checking helper…</div>
+      <button type="button" class="settings-btn" id="openSettingsBtn" title="Startup and update check settings">Settings</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- Sidebar: Discovery -->
+    <aside class="side-card">
+      <h2>Discover cameras</h2>
+
+      <div class="field" style="margin-top:12px">
+        <label for="network">
+          <span>Targets (CIDR, range, or IP)</span>
+          <span id="hostEstimate" class="mono" style="font-weight:400"></span>
+        </label>
+        <textarea id="network" class="mono-input" rows="2" placeholder="10.10.162.0/24, 192.168.1.0/24">10.10.162.0/24, 192.168.1.0/24</textarea>
+        <div class="chips-row" id="localSubnets"></div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="scheme">Protocol</label>
+          <select id="scheme">
+            <option value="http">HTTP</option>
+            <option value="https">HTTPS</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cameraPort">Port</label>
+          <input id="cameraPort" class="mono-input" type="number" min="1" max="65535" value="80">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="username">Camera username</label>
+        <input id="username" autocomplete="username" placeholder="admin">
+      </div>
+
+      <div class="field">
+        <label for="password">Camera password</label>
+        <div class="pass-wrap">
+          <input id="password" type="password" autocomplete="current-password" placeholder="Enter password">
+          <button type="button" class="pass-toggle" id="passToggle" aria-label="Show password">Show</button>
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="probeTimeout" title="Fast TCP connect timeout per IP. 0.5–1.0s works well on LANs and routed VLANs.">TCP probe (s)</label>
+          <input id="probeTimeout" class="mono-input" type="number" min="0.15" max="5" step="0.05" value="0.8">
+        </div>
+        <div class="field">
+          <label for="timeout" title="HTTP/HTTPS timeout once a port is confirmed open.">ISAPI timeout (s)</label>
+          <input id="timeout" class="mono-input" type="number" min="1" max="15" step="0.5" value="4">
+        </div>
+      </div>
+
+      <label class="chk-inline" id="tlsRow">
+        <input type="checkbox" id="insecureTls" checked>
+        <span>Allow self-signed HTTPS certificates</span>
+      </label>
+
+      <div class="btn-row">
+        <button type="button" class="btn" id="scanBtn">Discover cameras</button>
+        <button type="button" class="btn danger hidden" id="cancelBtn">Stop</button>
+      </div>
+      <button type="button" class="btn-sadp" id="sadpBtn" title="Broadcast UDP 239.255.255.250:37020 on all local adapters to find factory-default &amp; unactivated cameras without credentials">
+        SADP Multicast (Layer-2)
+      </button>
+      <div class="small" style="margin-top:5px">Finds unactivated &amp; wrong-subnet cameras on the same LAN without a password. If login is filled in, names are also fetched via ISAPI.</div>
+
+      <!-- Real Progress Panel -->
+      <div class="scan-progress" id="scanProgress" aria-live="polite">
+        <div class="prog-head">
+          <span class="prog-stage" id="progStage">Ready</span>
+          <span class="prog-pct" id="progPct">0%</span>
+        </div>
+        <div class="prog-track" role="progressbar" id="progTrack" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="prog-fill" id="progFill"></div>
+          <div class="prog-divider" title="Stage 1→2 handoff (70%)"></div>
+        </div>
+        <div class="prog-scale">
+          <span>0%</span>
+          <span>TCP Sweep</span>
+          <span>ISAPI</span>
+          <span>100%</span>
+        </div>
+        <div class="prog-msg" id="progMsg">Waiting to start…</div>
+        <div class="prog-stats">
+          <div class="prog-stat"><span>Checked</span><b id="stChecked">0 / 0</b></div>
+          <div class="prog-stat"><span>Open ports</span><b id="stOpen">0</b></div>
+          <div class="prog-stat"><span>Cameras</span><b id="stFound">0</b></div>
+          <div class="prog-stat"><span>Time / ETA</span><b id="stTime">0.0s</b></div>
+        </div>
+        <details class="prog-log-wrap" id="progLogWrap">
+          <summary>Activity log (<span id="logCount">0</span>)</summary>
+          <div class="prog-log" id="progLog"></div>
+        </details>
+      </div>
+
+      <div class="notice">
+        <strong>Credentials stay local.</strong> They go only to the helper on <span class="mono">127.0.0.1</span> and are never written to disk. Scan only networks you administer.
+      </div>
+    </aside>
+
+    <!-- Main: Inventory -->
+    <main>
+      <div class="statusline">
+        <div class="ok-box"><b id="total">0</b><span>Cameras online</span></div>
+        <div class="err"><b id="failed">0</b><span>Auth / network errors</span></div>
+        <div><b id="groupCount">0</b><span>Matched groups</span></div>
+      </div>
+
+      <div class="inv-head">
+        <div>
+          <h2>Camera inventory</h2>
+          <div class="rule-banner">
+            <span>Capture rule:</span>
+            <code id="activeRuleSummary">KAM-*F</code>
+            <span id="activeRuleDetail">9 rules enabled</span>
+          </div>
+        </div>
+        <div class="inv-actions">
+          <button type="button" class="btn secondary" id="openGridBtn" disabled title="View multiple cameras at once in a snapshot grid">Grid view</button>
+          <button type="button" class="btn secondary" id="openClassifyBtn">Capture &amp; classify…</button>
+          <button type="button" class="btn secondary" id="openReportBtn" disabled title="Generate a printable floor-by-floor PDF handover report">PDF report…</button>
+          <button type="button" class="btn" id="exportBtn">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input id="filter" type="search" placeholder="Filter by name, IP, MAC, model, or group" aria-label="Filter cameras">
+        </div>
+        <div class="toolbar-right">
+          <span class="sel-count" id="resultCount">No scan yet</span>
+          <span class="sel-count" id="selCount">0 selected</span>
+          <button type="button" class="btn secondary" id="renameBtn" disabled>Rename…</button>
+          <button type="button" class="btn secondary" id="timeBtn" disabled>Time / NTP…</button>
+          <button type="button" class="btn danger" id="rebootBtn" disabled>Reboot…</button>
+          <button type="button" class="btn secondary" id="modifyBtn" disabled>Modify network…</button>
+        </div>
+      </div>
+
+      <div id="conflictBanner" class="conflict-banner hidden" role="alert"></div>
+      <div class="group-chips" id="groupChips"></div>
+
+      <div id="rows">
+        <div class="empty">
+          <b>No cameras yet</b>
+          Enter your target networks and credentials on the left, then select Discover cameras.
+        </div>
+      </div>
+
+      <div class="footer">
+        Supports fast TCP/ISAPI discovery, Layer-2 SADP multicast (<span class="mono">239.255.255.250:37020</span>), authenticated snapshot Live View, and previewed batch rename / network writes.
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Modify Network Parameters Modal -->
+<div class="overlay" id="netOverlay" role="dialog" aria-modal="true" aria-labelledby="netPanelTitle">
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="netPanelTitle">Modify network parameters</h2>
+      <button type="button" class="panel-close" data-close="netOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="notice danger">
+        <strong>This writes live settings to the selected cameras.</strong> A wrong gateway or duplicate IP can take a camera offline until reset locally. Test on one spare camera first.
+      </div>
+      <p class="hint" style="margin:12px 0 6px">Selected: <strong id="selHeadline">0 cameras</strong></p>
+      <div class="sel-list" id="selList"></div>
+
+      <div id="formStage">
+        <div class="field">
+          <label for="startIp">Starting IP address</label>
+          <input id="startIp" class="mono-input" placeholder="10.10.162.50">
+        </div>
+        <p class="small" id="incrementNote" style="margin:-6px 0 12px"></p>
+        <div class="two">
+          <div class="field">
+            <label for="mask">Subnet mask</label>
+            <input id="mask" class="mono-input" value="255.255.255.0">
+          </div>
+          <div class="field">
+            <label for="gateway">Default gateway (optional)</label>
+            <input id="gateway" class="mono-input" placeholder="10.10.162.1">
+          </div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="adminUser">Admin username</label>
+            <input id="adminUser">
+          </div>
+          <div class="field">
+            <label for="adminPass">
+              <span>Admin password</span>
+              <button type="button" class="chip" id="useScanPassBtn" style="padding:1px 6px;font-family:var(--body)">Use scan password</button>
+            </label>
+            <input id="adminPass" type="password">
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" data-close="netOverlay">Cancel</button>
+          <button type="button" class="btn" id="previewNetBtn">Preview changes</button>
+        </div>
+      </div>
+
+      <div id="previewStage" class="hidden">
+        <div class="tablewrap">
+          <table class="preview-table" id="previewTable"></table>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" id="backToFormBtn">Back</button>
+          <button type="button" class="btn" id="applyBtn">Apply changes</button>
+        </div>
+      </div>
+
+      <div id="resultStage" class="hidden">
+        <div class="scan-progress visible" id="applyProgress" style="margin:0 0 14px">
+          <div class="prog-head">
+            <span class="prog-stage" id="applyStage">Applying settings…</span>
+            <span class="prog-pct" id="applyPct">0%</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="applyFill"></div>
+          </div>
+          <div class="prog-msg" id="applyMsg" style="margin-top:8px"></div>
+        </div>
+        <div class="tablewrap">
+          <table class="preview-table" id="resultTable"></table>
+        </div>
+        <p class="small">Re-scan the affected networks to confirm each camera now responds at its new address.</p>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-close="netOverlay">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Capture & Classification Rules Modal -->
+<div class="overlay" id="classifyOverlay" role="dialog" aria-modal="true" aria-labelledby="classifyTitle">
+  <div class="panel" style="max-width:940px">
+    <div class="panel-head">
+      <h2 id="classifyTitle">Capture &amp; classify rules</h2>
+      <button type="button" class="panel-close" data-close="classifyOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <p class="hint">
+        Decide what to capture from each camera's name (for example <span class="mono">KAM-*F</span> captures floor codes like <span class="mono">2F</span>, <span class="mono">BF</span>, <span class="mono">GF</span>) and what group label to classify each match as. Changes apply live to your inventory and are saved in this browser.
+      </p>
+
+      <div class="cls-section">
+        <h3>1. Capture pattern</h3>
+        <div class="preset-bar">
+          <span>Presets:</span>
+          <button type="button" class="chip" data-preset="KAM-*F">KAM-*F (Floors)</button>
+          <button type="button" class="chip" data-preset="CAM-*">CAM-* (Zones)</button>
+          <button type="button" class="chip" data-preset="*-*F">*-*F (Any prefix + floor)</button>
+          <button type="button" class="chip" data-preset="*-*">*-* (Prefix before dash)</button>
+        </div>
+        <div class="two" style="grid-template-columns:2fr 1fr">
+          <div class="field" style="margin-bottom:6px">
+            <label for="clsPattern">Pattern (use <span class="mono">*</span> for the captured part)</label>
+            <input id="clsPattern" class="mono-input" placeholder="KAM-*F">
+          </div>
+          <div class="field" style="margin-bottom:6px">
+            <label for="clsAnchor">Match position</label>
+            <select id="clsAnchor">
+              <option value="start">Start of camera name</option>
+              <option value="anywhere">Anywhere in name</option>
+            </select>
+          </div>
+        </div>
+        <label class="chk-inline" style="margin:2px 0 6px">
+          <input type="checkbox" id="clsRegex">
+          <span>Advanced regex mode (capture group 1 is used as value)</span>
+        </label>
+        <div class="pattern-err hidden" id="clsPatternErr"></div>
+        <div class="two" style="margin-top:8px">
+          <div class="field" style="margin-bottom:0">
+            <label class="chk-inline" style="margin:0;font-weight:600;color:var(--ink)">
+              <input type="checkbox" id="clsAutoGroup">
+              <span>Auto-classify other pattern matches</span>
+            </label>
+            <div class="small" style="margin-top:4px">When off, only the checked rules below are captured.</div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="clsAutoTemplate">Auto label template (<span class="mono">{match}</span>, <span class="mono">{value}</span>)</label>
+            <input id="clsAutoTemplate" class="mono-input" placeholder="Floor {value}">
+          </div>
+        </div>
+      </div>
+
+      <div class="cls-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <h3>2. What to capture &amp; classify as</h3>
+            <div class="small" style="margin:2px 0 0">Enter a captured value (e.g. <span class="mono">2F</span>, <span class="mono">2</span>, <span class="mono">BF</span>) or a full wildcard (e.g. <span class="mono">EXT-*</span>, <span class="mono">LOBBY-*</span>).</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn ghost sm" id="detectRulesBtn">Suggest from scan</button>
+            <button type="button" class="btn ghost sm" id="enableAllRulesBtn">Check all</button>
+            <button type="button" class="btn ghost sm" id="disableAllRulesBtn">Uncheck all</button>
+            <button type="button" class="btn secondary sm" id="addRuleBtn">+ Add rule</button>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th style="width:36px">On</th>
+                <th style="width:170px">Match / Capture</th>
+                <th style="width:90px">Badge</th>
+                <th>Classify as (Group label)</th>
+                <th style="width:92px">Order</th>
+              </tr>
+            </thead>
+            <tbody id="rulesTbody"></tbody>
+          </table>
+        </div>
+        <div id="suggestNote" class="small hidden" style="color:var(--ok);font-weight:600"></div>
+      </div>
+
+      <div class="cls-section">
+        <h3>3. Unmatched cameras</h3>
+        <div class="two" style="margin-top:8px">
+          <div class="field" style="margin-bottom:0">
+            <label for="clsUnmatchedAction">When a camera doesn't match any rule</label>
+            <select id="clsUnmatchedAction">
+              <option value="show">Show in an unmatched group</option>
+              <option value="hide">Hide from inventory view</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="clsUnmatchedLabel">Unmatched group label</label>
+            <input id="clsUnmatchedLabel" placeholder="Unclassified / Not matched">
+          </div>
+        </div>
+      </div>
+
+      <div class="cls-section" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+          <h3>Live preview</h3>
+          <span class="small" style="margin:0" id="previewSourceNote">Testing against sample names</span>
+        </div>
+        <div class="live-preview-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Camera name</th>
+                <th>Captured</th>
+                <th>Classified as</th>
+              </tr>
+            </thead>
+            <tbody id="clsPreviewTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-actions" style="justify-content:space-between">
+        <button type="button" class="btn ghost" id="resetRulesBtn">Reset defaults</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn ghost" data-close="classifyOverlay">Cancel</button>
+          <button type="button" class="btn" id="saveRulesBtn">Save &amp; apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Printable / PDF Report Modal -->
+<div class="overlay" id="reportOverlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+  <div class="panel" style="max-width:620px">
+    <div class="panel-head">
+      <h2 id="reportTitle">PDF / printable handover report</h2>
+      <button type="button" class="panel-close" data-close="reportOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <p class="hint">Generates a clean floor-by-floor handover sheet ready to print or <strong>Save as PDF</strong> from your browser.</p>
+      <div class="field">
+        <label for="repSiteTitle">Report title / site name</label>
+        <input id="repSiteTitle" value="Hikvision Camera Handover Report" placeholder="HQ Building Camera Handover">
+      </div>
+      <div class="field">
+        <label for="repPreparedBy">Prepared by (optional)</label>
+        <input id="repPreparedBy" placeholder="Network / CCTV Team">
+      </div>
+      <label class="chk-inline">
+        <input type="checkbox" id="repIncludeSnaps" checked>
+        <span>Capture live snapshot thumbnails (sub-stream 102, max 4 at a time)</span>
+      </label>
+      <label class="chk-inline">
+        <input type="checkbox" id="repIncludeConflicts" checked>
+        <span>Include duplicate IP / MAC conflict summary</span>
+      </label>
+
+      <div class="scan-progress" id="repProgress">
+        <div class="prog-head">
+          <span class="prog-stage" id="repStage">Preparing report…</span>
+          <span class="prog-pct" id="repPct">0%</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="repFill"></div>
+        </div>
+        <div class="prog-msg" id="repMsg" style="margin-top:8px"></div>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" class="btn ghost" data-close="reportOverlay">Cancel</button>
+        <button type="button" class="btn" id="generateReportBtn">Generate &amp; print / PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal (Startup & Auto-update) -->
+<div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="panel" style="max-width:580px">
+    <div class="panel-head">
+      <h2 id="settingsTitle">Settings &amp; updates</h2>
+      <button type="button" class="panel-close" data-close="settingsOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="cls-section">
+        <h3>Startup</h3>
+        <label class="chk-inline" style="margin:6px 0 0;color:var(--ink)">
+          <input type="checkbox" id="setStartWithWin">
+          <span>Start Custom SADP with Windows (runs silently in the system tray)</span>
+        </label>
+        <div class="small" id="startupHint" style="margin-top:4px">Writes only to your current user's Registry (<span class="mono">HKCU\...\Run</span>). No admin rights needed.</div>
+      </div>
+      <div class="cls-section" style="margin-bottom:0">
+        <h3>Auto-update check</h3>
+        <div class="field" style="margin-top:8px">
+          <label for="setUpdateUrl">Version manifest URL (optional JSON with <span class="mono">{"version":"3.5","url":"..."}</span>)</label>
+          <input id="setUpdateUrl" class="mono-input" placeholder="https://example.com/custom-sadp/version.json">
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn secondary sm" id="checkUpdateBtn">Check for updates now</button>
+          <span class="small" id="updateStatusMsg" style="margin:0"></span>
+        </div>
+      </div>
+      <div class="notice hidden" id="settingsMsgBox" style="margin-top:12px"></div>
+      <div class="panel-actions">
+        <button type="button" class="btn ghost" data-close="settingsOverlay">Close</button>
+        <button type="button" class="btn" id="saveSettingsBtn">Save settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- One-Click Activation Modal -->
+<div class="overlay" id="activateOverlay" role="dialog" aria-modal="true" aria-labelledby="activateTitle">
+  <div class="panel" style="max-width:600px">
+    <div class="panel-head">
+      <h2 id="activateTitle">Activate camera</h2>
+      <button type="button" class="panel-close" data-close="activateOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="notice">
+        <strong>Factory-default device:</strong> <span class="mono" id="actDeviceInfo">—</span>. Setting the initial admin password activates the camera over <span class="mono">PUT /ISAPI/Security/activate</span>.
+      </div>
+      <div class="field" style="margin-top:14px">
+        <label for="actPass">New admin password</label>
+        <input id="actPass" type="password" placeholder="8–16 characters (e.g. CamAdmin#2026)">
+      </div>
+      <div class="field">
+        <label for="actPassConfirm">Confirm password</label>
+        <input id="actPassConfirm" type="password" placeholder="Re-enter password">
+      </div>
+      <ul class="pw-rules" id="actPwRules">
+        <li id="pwRuleLen">8–16 characters</li>
+        <li id="pwRuleMix">At least 2 of: uppercase, lowercase, digits, symbols</li>
+        <li id="pwRuleMatch">Passwords match</li>
+      </ul>
+      <div class="notice hidden" id="actResultBox" style="margin-top:14px"></div>
+      <div class="panel-actions">
+        <button type="button" class="btn ghost" data-close="activateOverlay">Close</button>
+        <button type="button" class="btn" id="doActivateBtn">Activate camera</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NVR / Channel Health Modal -->
+<div class="overlay" id="healthOverlay" role="dialog" aria-modal="true" aria-labelledby="healthTitle">
+  <div class="panel" style="max-width:900px">
+    <div class="panel-head">
+      <div>
+        <h2 id="healthTitle">Device &amp; NVR health</h2>
+        <div class="small" id="healthSubtitle" style="margin:2px 0 0"></div>
+      </div>
+      <button type="button" class="panel-close" data-close="healthOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="live-auth-bar hidden" id="healthAuthBar" style="margin-top:0;margin-bottom:12px">
+        <div class="field">
+          <label for="healthUser">Username</label>
+          <input id="healthUser" placeholder="admin">
+        </div>
+        <div class="field">
+          <label for="healthPass">Password</label>
+          <input id="healthPass" type="password" placeholder="Enter password">
+        </div>
+        <button type="button" class="btn sm" id="healthRetryBtn">Load health</button>
+      </div>
+
+      <div id="healthLoading" class="small" style="padding:20px 0;text-align:center">Loading storage &amp; channel status via ISAPI…</div>
+      <div id="healthContent" class="hidden">
+        <div class="health-meta" id="healthMeta"></div>
+        <div class="cls-section">
+          <h3>Storage / HDD status</h3>
+          <div id="healthHddWrap"></div>
+        </div>
+        <div class="cls-section" style="margin-bottom:0">
+          <h3>Channels &amp; recording state</h3>
+          <div id="healthChWrap"></div>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button type="button" class="btn secondary" id="healthRefreshBtn">Refresh</button>
+        <button type="button" class="btn" data-close="healthOverlay">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Time / NTP Sync Modal -->
+<div class="overlay" id="timeOverlay" role="dialog" aria-modal="true" aria-labelledby="timeTitle">
+  <div class="panel" style="max-width:860px">
+    <div class="panel-head">
+      <h2 id="timeTitle">Time &amp; NTP sync</h2>
+      <button type="button" class="panel-close" data-close="timeOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <p class="hint">Check clocks or sync <strong id="timeHeadline">0 cameras</strong> to this PC's clock or an NTP server so NVR playback timestamps stay accurate.</p>
+      <div class="sel-list" id="timeSelList"></div>
+
+      <div id="timeFormStage">
+        <div class="rename-mode-bar">
+          <button type="button" class="chip active" id="timeModePc">Sync to PC clock</button>
+          <button type="button" class="chip" id="timeModeNtp">Configure NTP server</button>
+        </div>
+
+        <div id="timePcBox" class="cls-section">
+          <div class="small" style="margin:0">Cameras will be set to this computer's current local time and timezone: <strong class="mono" id="timePcNow">—</strong></div>
+        </div>
+
+        <div id="timeNtpBox" class="cls-section hidden">
+          <div class="two" style="grid-template-columns:2fr 1fr">
+            <div class="field" style="margin-bottom:0">
+              <label for="ntpServer">NTP server (IP or hostname)</label>
+              <input id="ntpServer" class="mono-input" value="pool.ntp.org" placeholder="10.10.162.1 or pool.ntp.org">
+            </div>
+            <div class="two" style="gap:8px">
+              <div class="field" style="margin-bottom:0">
+                <label for="ntpPort">Port</label>
+                <input id="ntpPort" class="mono-input" type="number" min="1" max="65535" value="123">
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label for="ntpInterval">Interval (min)</label>
+                <input id="ntpInterval" class="mono-input" type="number" min="1" max="10080" value="1440">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="timeUser">Admin username</label>
+            <input id="timeUser">
+          </div>
+          <div class="field">
+            <label for="timePass">
+              <span>Admin password</span>
+              <button type="button" class="chip" id="timeUseScanPassBtn" style="padding:1px 6px;font-family:var(--body)">Use scan password</button>
+            </label>
+            <input id="timePass" type="password">
+          </div>
+        </div>
+
+        <div class="panel-actions" style="justify-content:space-between">
+          <button type="button" class="btn secondary" id="checkTimeBtn">Check current clocks</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn ghost" data-close="timeOverlay">Cancel</button>
+            <button type="button" class="btn" id="applyTimeBtn">Apply time / NTP</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="timeResultStage" class="hidden">
+        <div class="scan-progress visible" id="timeProgress" style="margin:0 0 14px">
+          <div class="prog-head">
+            <span class="prog-stage" id="timeStage">Working…</span>
+            <span class="prog-pct" id="timePct">0%</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="timeFill"></div>
+          </div>
+          <div class="prog-msg" id="timeMsg" style="margin-top:8px"></div>
+        </div>
+        <div class="tablewrap">
+          <table class="preview-table" id="timeResultTable"></table>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" id="timeBackBtn">Back</button>
+          <button type="button" class="btn" data-close="timeOverlay">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Reboot Modal -->
+<div class="overlay" id="rebootOverlay" role="dialog" aria-modal="true" aria-labelledby="rebootTitle">
+  <div class="panel" style="max-width:780px">
+    <div class="panel-head">
+      <h2 id="rebootTitle">Batch reboot cameras</h2>
+      <button type="button" class="panel-close" data-close="rebootOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="notice danger">
+        <strong>Selected cameras will restart immediately.</strong> Recording and live view will pause for roughly 30–60 seconds while each camera boots back up.
+      </div>
+      <p class="hint" style="margin:12px 0 6px">Rebooting <strong id="rebootHeadline">0 cameras</strong>:</p>
+      <div class="sel-list" id="rebootSelList"></div>
+
+      <div id="rebootFormStage">
+        <div class="two">
+          <div class="field">
+            <label for="rebootUser">Admin username</label>
+            <input id="rebootUser">
+          </div>
+          <div class="field">
+            <label for="rebootPass">
+              <span>Admin password</span>
+              <button type="button" class="chip" id="rebootUseScanPassBtn" style="padding:1px 6px;font-family:var(--body)">Use scan password</button>
+            </label>
+            <input id="rebootPass" type="password">
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" data-close="rebootOverlay">Cancel</button>
+          <button type="button" class="btn danger" id="applyRebootBtn">Reboot selected cameras</button>
+        </div>
+      </div>
+
+      <div id="rebootResultStage" class="hidden">
+        <div class="scan-progress visible" id="rebootProgress" style="margin:0 0 14px">
+          <div class="prog-head">
+            <span class="prog-stage" id="rebootStage">Rebooting…</span>
+            <span class="prog-pct" id="rebootPct">0%</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="rebootFill"></div>
+          </div>
+          <div class="prog-msg" id="rebootMsg" style="margin-top:8px"></div>
+        </div>
+        <div class="tablewrap">
+          <table class="preview-table" id="rebootResultTable"></table>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-close="rebootOverlay">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Camera Grid View Modal -->
+<div class="overlay" id="gridOverlay" role="dialog" aria-modal="true" aria-labelledby="gridTitle">
+  <div class="panel grid-panel">
+    <div class="panel-head">
+      <div>
+        <h2 id="gridTitle">Camera grid view</h2>
+        <div class="small" id="gridSubtitle" style="margin:2px 0 0">Click any camera tile to open full Live View.</div>
+      </div>
+      <button type="button" class="panel-close" data-close="gridOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="grid-controls">
+        <div class="grid-controls-left">
+          <select id="gridCols" aria-label="Grid layout">
+            <option value="auto">Auto layout</option>
+            <option value="2">2 columns</option>
+            <option value="3" selected>3 columns</option>
+            <option value="4">4 columns</option>
+          </select>
+          <select id="gridChannel" aria-label="Stream channel">
+            <option value="102" selected>Sub-stream (102 · Fast)</option>
+            <option value="101">Main-stream (101 · HD)</option>
+          </select>
+          <select id="gridInterval" aria-label="Refresh interval">
+            <option value="1000">Every 1s</option>
+            <option value="2000" selected>Every 2s</option>
+            <option value="3000">Every 3s</option>
+            <option value="5000">Every 5s</option>
+            <option value="0">Manual</option>
+          </select>
+          <button type="button" class="btn secondary sm" id="gridPauseBtn">Pause</button>
+          <button type="button" class="btn ghost sm" id="gridRefreshBtn">Refresh now</button>
+        </div>
+        <div class="grid-controls-right">
+          <span class="grid-page-info" id="gridPageInfo">0 cameras</span>
+          <button type="button" class="btn ghost sm" id="gridPrevBtn" disabled>&larr; Prev</button>
+          <button type="button" class="btn ghost sm" id="gridNextBtn" disabled>Next &rarr;</button>
+        </div>
+      </div>
+      <div class="cam-grid cols-3" id="camGrid"></div>
+      <div class="live-stats">
+        <span>Status: <b id="gridStatusText">Ready</b></span>
+        <span>Loaded: <b id="gridLoadedCount">0 / 0</b></span>
+        <span>Concurrency: <b>max 4 requests</b></span>
+        <span>Errors: <b id="gridErrCount">0</b></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Live View Modal -->
+<div class="overlay" id="liveOverlay" role="dialog" aria-modal="true" aria-labelledby="liveTitle">
+  <div class="panel" style="max-width:980px">
+    <div class="panel-head">
+      <div>
+        <h2 id="liveTitle">Live view</h2>
+        <div class="small" id="liveSubtitle" style="margin:2px 0 0"></div>
+      </div>
+      <button type="button" class="panel-close" data-close="liveOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <div class="live-controls">
+        <div class="live-controls-left">
+          <select id="liveChannel" aria-label="Stream channel">
+            <option value="102">Sub-stream (102 · Fast)</option>
+            <option value="101">Main-stream (101 · HD)</option>
+          </select>
+          <select id="liveFps" aria-label="Refresh rate">
+            <option value="1000">1 fps</option>
+            <option value="500" selected>2 fps</option>
+            <option value="250">4 fps</option>
+            <option value="0">Max speed</option>
+          </select>
+          <button type="button" class="btn secondary sm" id="livePauseBtn">Pause</button>
+        </div>
+        <div class="live-controls-right">
+          <button type="button" class="btn ghost sm" id="liveSaveBtn" disabled>Save snapshot (.jpg)</button>
+          <a class="btn ghost sm" id="liveOpenWeb" href="#" target="_blank" rel="noopener" style="text-decoration:none">Open web UI</a>
+        </div>
+      </div>
+
+      <div class="live-stage">
+        <img id="liveImg" alt="Camera live preview" class="hidden">
+        <div class="live-overlay-msg" id="liveOverlayMsg">
+          <b>Connecting…</b>
+          <span>Requesting snapshot via local helper proxy…</span>
+        </div>
+      </div>
+
+      <div class="live-stats">
+        <span>Status: <b id="liveStateText">Connecting</b></span>
+        <span>Resolution: <b id="liveRes">—</b></span>
+        <span>Latency: <b id="liveLatency">—</b></span>
+        <span>Actual rate: <b id="liveActualFps">—</b></span>
+        <span>Frames: <b id="liveFrames">0</b></span>
+      </div>
+
+      <div class="live-auth-bar hidden" id="liveAuthBar">
+        <div class="field">
+          <label for="liveUser">Camera username</label>
+          <input id="liveUser" placeholder="admin">
+        </div>
+        <div class="field">
+          <label for="livePass">Camera password</label>
+          <input id="livePass" type="password" placeholder="Enter password for this camera">
+        </div>
+        <button type="button" class="btn sm" id="liveRetryBtn">Retry</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Rename / OSD Name Modal -->
+<div class="overlay" id="renameOverlay" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+  <div class="panel" style="max-width:860px">
+    <div class="panel-head">
+      <h2 id="renameTitle">Batch rename &amp; OSD name</h2>
+      <button type="button" class="panel-close" data-close="renameOverlay" aria-label="Close">&times;</button>
+    </div>
+    <div class="panel-body">
+      <p class="hint">Rename <strong id="renameHeadline">0 cameras</strong> using an auto-numbered template or custom individual names. Renamed cameras automatically move into their matching classification group.</p>
+
+      <div id="renameFormStage">
+        <div class="rename-mode-bar">
+          <button type="button" class="chip active" id="renModeTpl">Template (auto-numbered)</button>
+          <button type="button" class="chip" id="renModeCustom">Individual names</button>
+        </div>
+
+        <div id="renTemplateBox" class="cls-section">
+          <div class="two" style="grid-template-columns:2fr 1fr">
+            <div class="field" style="margin-bottom:4px">
+              <label for="renTemplate">Naming template</label>
+              <input id="renTemplate" class="mono-input" value="KAM-2F-{nn}" placeholder="KAM-2F-{nn}">
+            </div>
+            <div class="field" style="margin-bottom:4px">
+              <label for="renStart">Start number</label>
+              <input id="renStart" class="mono-input" type="number" min="0" value="1">
+            </div>
+          </div>
+          <div class="small" style="margin-top:2px">
+            Tokens: <span class="mono">{n}</span> (1, 2, 3) · <span class="mono">{nn}</span> (01, 02) · <span class="mono">{nnn}</span> (001) · <span class="mono">{old}</span> (current name) · <span class="mono">{ip_last}</span> (last IP octet)
+          </div>
+        </div>
+
+        <div class="two" style="margin-bottom:10px">
+          <label class="chk-inline" style="margin:0;color:var(--ink)">
+            <input type="checkbox" id="renDoDevice" checked>
+            <span>Update ISAPI device name (<code>deviceName</code>)</span>
+          </label>
+          <label class="chk-inline" style="margin:0;color:var(--ink)">
+            <input type="checkbox" id="renDoOsd" checked>
+            <span>Update video OSD channel name</span>
+          </label>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="renUser">Admin username</label>
+            <input id="renUser">
+          </div>
+          <div class="field">
+            <label for="renPass">
+              <span>Admin password</span>
+              <button type="button" class="chip" id="renUseScanPassBtn" style="padding:1px 6px;font-family:var(--body)">Use scan password</button>
+            </label>
+            <input id="renPass" type="password">
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table class="preview-table rename-table">
+            <thead>
+              <tr>
+                <th style="width:36px">No</th>
+                <th>IP address</th>
+                <th>Current name</th>
+                <th style="width:24px"></th>
+                <th>New name</th>
+              </tr>
+            </thead>
+            <tbody id="renamePreviewTbody"></tbody>
+          </table>
+        </div>
+
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" data-close="renameOverlay">Cancel</button>
+          <button type="button" class="btn" id="applyRenameBtn">Apply rename</button>
+        </div>
+      </div>
+
+      <div id="renameResultStage" class="hidden">
+        <div class="scan-progress visible" id="renameProgress" style="margin:0 0 14px">
+          <div class="prog-head">
+            <span class="prog-stage" id="renameStage">Renaming cameras…</span>
+            <span class="prog-pct" id="renamePct">0%</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="renameFill"></div>
+          </div>
+          <div class="prog-msg" id="renameMsg" style="margin-top:8px"></div>
+        </div>
+        <div class="tablewrap">
+          <table class="preview-table" id="renameResultTable"></table>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-close="renameOverlay">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------- constants & state */
+const STORAGE_KEY = "custom_sadp_classification_v1";
+
+const DEFAULT_RULES = [
+  { enabled: true, match: "BF", badge: "BF", label: "Basement floor" },
+  { enabled: true, match: "GF", badge: "GF", label: "Ground floor" },
+  { enabled: true, match: "1F", badge: "1F", label: "First floor" },
+  { enabled: true, match: "2F", badge: "2F", label: "Second floor" },
+  { enabled: true, match: "3F", badge: "3F", label: "Third floor" },
+  { enabled: true, match: "4F", badge: "4F", label: "Fourth floor" },
+  { enabled: true, match: "5F", badge: "5F", label: "Fifth floor" },
+  { enabled: true, match: "6F", badge: "6F", label: "Sixth floor" },
+  { enabled: true, match: "7F", badge: "7F", label: "Seventh floor" },
+];
+
+const DEFAULT_CONFIG = {
+  pattern: "KAM-*F",
+  anchor: "start",
+  isRegex: false,
+  autoGroup: true,
+  autoTemplate: "Floor {value}",
+  unmatchedAction: "show",
+  unmatchedLabel: "Unclassified / Not matched",
+  rules: DEFAULT_RULES.map(r => ({ ...r })),
+};
+
+const SAMPLE_NAMES = [
+  "KAM-BF-PARKING-01",
+  "KAM-GF-LOBBY-02",
+  "KAM-1F-CORRIDOR-01",
+  "KAM-2F-OFFICE-03",
+  "KAM-7F-STAIRS-01",
+  "KAM-8F-ROOF-01",
+  "EXT-GATE-01",
+  "IP Camera 01",
+];
+
+const CAMERA_TYPES = [
+  { model: "DS-2CD2386G2-I", label: "Dome camera", csv: "DOME CAMERA" },
+  { model: "DS-2CD2086G2-I", label: "Bullet camera", csv: "BULLET CAMERA" },
+  { model: "DS-2CD6365G0-IVS", label: "Fisheye camera", csv: "FISHEYE CAMERA" },
+];
+
+let classifyConfig = loadConfig();
+let draftConfig = null;
+let cameras = [];
+let checkedCount = 0;
+let scanCreds = { username: "", password: "" };
+let selected = new Set();
+let activeGroupFilter = "ALL";
+let previewList = [];
+let activeScanId = null;
+let activeAbort = null;
+let lastAutoGateway = "";
+let portCustomized = false;
+let logEntries = [];
+
+const $ = id => document.getElementById(id);
+
+/* ---------------------------------------------------------- helpers */
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+function normMac(m) {
+  return (m || "").toLowerCase().replace(/[^0-9a-f]/g, "");
+}
+
+function displayMac(m) {
+  const n = normMac(m);
+  return n.length === 12 ? n.match(/.{2}/g).join(":").toUpperCase() : (m || "");
+}
+
+function ipToInt(s) {
+  const parts = String(s || "").trim().split(".");
+  if (parts.length !== 4) return null;
+  let acc = 0;
+  for (const p of parts) {
+    if (!/^\d+$/.test(p)) return null;
+    const n = Number(p);
+    if (!Number.isInteger(n) || n < 0 || n > 255) return null;
+    acc = acc * 256 + n;
+  }
+  return acc >>> 0;
+}
+
+function intToIp(n) {
+  return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+}
+
+function ipSort(a, b) {
+  const ai = ipToInt(a.ip);
+  const bi = ipToInt(b.ip);
+  if (ai !== null && bi !== null) return ai - bi;
+  return String(a.ip || "").localeCompare(String(b.ip || ""), undefined, { numeric: true });
+}
+
+function isValidNetmask(mask) {
+  const n = ipToInt(mask);
+  if (n === null) return false;
+  if (n === 0) return false;
+  const inv = (~n) >>> 0;
+  return ((inv & (inv + 1)) === 0);
+}
+
+function cameraType(model) {
+  const norm = String(model || "").toUpperCase().replace(/\s+/g, "");
+  return CAMERA_TYPES.find(t => norm.startsWith(t.model)) || null;
+}
+
+function statusClass(cam) {
+  if (cam.status === "Online" || cam.status === "SADP · Activated") return "st";
+  if (cam.status === "Authentication failed" || cam.status === "Access denied") return "st bad";
+  if (cam.status === "Not Hikvision") return "st info";
+  return "st warn";
+}
+
+function isActionable(cam) {
+  return cam.status === "Online" || cam.status === "SADP · Activated" || cam.status === "SADP";
+}
+
+function formatDuration(sec) {
+  if (sec === null || sec === undefined || !Number.isFinite(sec)) return "—";
+  if (sec < 60) return `${sec.toFixed(1)}s`;
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return `${m}m ${s}s`;
+}
+
+function estimateHosts(text) {
+  const parts = String(text || "").split(/[,\s;]+/).map(s => s.trim()).filter(Boolean);
+  let total = 0;
+  for (const part of parts) {
+    if (part.includes("/") && !part.includes("-")) {
+      const m = part.match(/^(\d+\.\d+\.\d+\.\d+)\/(\d{1,2})$/);
+      if (!m) continue;
+      const prefix = Number(m[2]);
+      if (prefix >= 0 && prefix <= 32) {
+        total += prefix === 32 ? 1 : prefix === 31 ? 2 : Math.max(0, Math.pow(2, 32 - prefix) - 2);
+      }
+    } else if (part.includes("-")) {
+      const [l, r] = part.split("-", 2).map(s => s.trim());
+      const a = ipToInt(l);
+      let b = null;
+      if (/^\d{1,3}$/.test(r) && a !== null) {
+        b = ipToInt(l.slice(0, l.lastIndexOf(".") + 1) + r);
+      } else {
+        b = ipToInt(r);
+      }
+      if (a !== null && b !== null && b >= a) total += (b - a + 1);
+    } else if (ipToInt(part) !== null) {
+      total += 1;
+    }
+  }
+  return total;
+}
+
+function updateHostEstimate() {
+  const n = estimateHosts($("network").value);
+  $("hostEstimate").textContent = n > 0 ? `~${n.toLocaleString()} host${n === 1 ? "" : "s"}` : "";
+}
+
+function cloneConfig(cfg) {
+  return {
+    pattern: String(cfg.pattern ?? DEFAULT_CONFIG.pattern),
+    anchor: cfg.anchor === "anywhere" ? "anywhere" : "start",
+    isRegex: Boolean(cfg.isRegex),
+    autoGroup: Boolean(cfg.autoGroup),
+    autoTemplate: String(cfg.autoTemplate ?? DEFAULT_CONFIG.autoTemplate),
+    unmatchedAction: cfg.unmatchedAction === "hide" ? "hide" : "show",
+    unmatchedLabel: String(cfg.unmatchedLabel ?? DEFAULT_CONFIG.unmatchedLabel),
+    rules: Array.isArray(cfg.rules) ? cfg.rules.map(r => ({
+      enabled: r.enabled !== false,
+      match: String(r.match || ""),
+      badge: String(r.badge || ""),
+      label: String(r.label || ""),
+    })) : DEFAULT_RULES.map(r => ({ ...r })),
+  };
+}
+
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return cloneConfig(DEFAULT_CONFIG);
+    const parsed = JSON.parse(raw);
+    return cloneConfig(parsed);
+  } catch {
+    return cloneConfig(DEFAULT_CONFIG);
+  }
+}
+
+function saveConfigToStorage(cfg) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+/* ---------------------------------------------------------- classification engine */
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function compileWildcardPattern(pattern, anchor) {
+  const clean = String(pattern || "").trim();
+  if (!clean) return { regex: null, error: null, hasWildcard: false, valueExtract: null };
+
+  // Build regex: separators (- _ space) match flexibly; * captures token
+  let out = "";
+  let i = 0;
+  let firstStarIndex = -1;
+  while (i < clean.length) {
+    const ch = clean[i];
+    if (ch === "*") {
+      if (firstStarIndex === -1) firstStarIndex = i;
+      const next = clean[i + 1];
+      out += (next && /[A-Za-z0-9]/.test(next)) ? "([A-Za-z0-9]+?)" : "([A-Za-z0-9]+)";
+    } else if (ch === "-" || ch === "_" || ch === " ") {
+      out += "[-_ ]?";
+    } else {
+      out += escapeRegex(ch);
+    }
+    i++;
+  }
+
+  // Extract token that includes literal suffix/prefix around star if pattern like KAM-*F
+  const lastChar = clean[clean.length - 1];
+  const boundaryEnd = /[A-Za-z]/.test(lastChar) ? "(?=$|[^A-Za-z])" : "(?=$|[-_ \\/.]|\\b)";
+  const prefix = anchor === "start" ? "^" : "(?:^|[-_ \\/.])";
+  const suffix = clean.includes("*") ? boundaryEnd : "(?=$|[-_ \\/.]|\\b)";
+  const regex = new RegExp(prefix + "(" + out + ")" + suffix, "i");
+
+  // Also detect short token like "2F" from "KAM-*F" (literal chars immediately after *)
+  const starMatch = clean.match(/\*([A-Za-z0-9]*)$/);
+  const starSuffix = starMatch ? starMatch[1] : "";
+
+  return { regex, error: null, hasWildcard: clean.includes("*"), starSuffix };
+}
+
+function compilePattern(cfg) {
+  const pat = String(cfg.pattern || "").trim();
+  if (!pat) return { regex: null, error: null, mode: "none", starSuffix: "" };
+  if (cfg.isRegex) {
+    try {
+      return { regex: new RegExp(pat, "i"), error: null, mode: "regex", starSuffix: "" };
+    } catch (e) {
+      return { regex: null, error: "Invalid regex: " + e.message, mode: "regex", starSuffix: "" };
+    }
+  }
+  const compiled = compileWildcardPattern(pat, cfg.anchor);
+  return { ...compiled, mode: "wildcard" };
+}
+
+function matchRuleWildcard(ruleMatch, name) {
+  const compiled = compileWildcardPattern(ruleMatch, "start");
+  if (!compiled.regex) return null;
+  const m = name.match(compiled.regex);
+  if (m) return m[2] || m[1] || m[0];
+  const anyCompiled = compileWildcardPattern(ruleMatch, "anywhere");
+  const m2 = name.match(anyCompiled.regex);
+  return m2 ? (m2[2] || m2[1] || m2[0]) : null;
+}
+
+function classifyCameraName(rawName, cfg = classifyConfig, compiled = null) {
+  const name = String(rawName || "").trim();
+  const comp = compiled || compilePattern(cfg);
+
+  let captured = null;
+  if (name && comp.regex) {
+    const m = name.match(comp.regex);
+    if (m) {
+      if (comp.mode === "regex") {
+        const val = (m[1] !== undefined ? m[1] : m[0]).toUpperCase();
+        captured = { token: val, value: val, full: m[0] };
+      } else {
+        // m[1] is full pattern match (e.g. "KAM-2F"), m[2] is first * group (e.g. "2")
+        const inner = m[2] !== undefined ? m[2].toUpperCase() : m[1].toUpperCase();
+        const token = comp.hasWildcard
+          ? (comp.starSuffix ? inner + comp.starSuffix.toUpperCase() : inner)
+          : m[1].toUpperCase();
+        captured = { token, value: inner, full: m[1] };
+      }
+    }
+  }
+
+  // Evaluate rules in order (tracking disabled match so user can exclude specific items!)
+  let matchedDisabled = false;
+  const rules = cfg.rules || [];
+  for (let i = 0; i < rules.length; i++) {
+    const rule = rules[i];
+    const rm = String(rule.match || "").trim();
+    if (!rm) continue;
+    const rmUpper = rm.toUpperCase();
+
+    let hit = false;
+    let captureText = captured ? captured.token : rmUpper;
+
+    if (rm.includes("*")) {
+      const w = matchRuleWildcard(rm, name);
+      if (w !== null) {
+        hit = true;
+        captureText = String(w).toUpperCase();
+      }
+    } else if (captured) {
+      if (captured.token === rmUpper || captured.value === rmUpper) {
+        hit = true;
+        captureText = captured.token;
+      }
+    } else if (name) {
+      // Fallback token check when capture pattern didn't match (e.g. EXT matches EXT-GATE-01)
+      const tokRe = new RegExp("(?:^|[-_ \\/.])" + escapeRegex(rm) + "(?=$|[-_ \\/.])", "i");
+      if (tokRe.test(name)) {
+        hit = true;
+        captureText = rmUpper;
+      }
+    }
+
+    if (hit) {
+      if (!rule.enabled) {
+        matchedDisabled = true;
+        continue;
+      }
+      const badge = (rule.badge || rmUpper).toUpperCase();
+      const label = (rule.label || badge).trim();
+      return {
+        key: "R:" + i + ":" + badge,
+        code: badge,
+        label,
+        captured: captureText,
+        kind: "rule",
+        order: i,
+      };
+    }
+  }
+
+  // Auto-classify unmatched pattern captures if enabled AND not explicitly disabled by a rule
+  if (captured && cfg.autoGroup && !matchedDisabled) {
+    const tpl = (cfg.autoTemplate || "Group {match}").trim();
+    const label = tpl
+      .replace(/\{match\}/gi, captured.token)
+      .replace(/\{value\}/gi, captured.value)
+      .replace(/\*/g, captured.value);
+    return {
+      key: "AUTO:" + captured.token,
+      code: captured.token,
+      label: label || captured.token,
+      captured: captured.token,
+      kind: "auto",
+      order: 10000,
+    };
+  }
+
+  if (cfg.unmatchedAction === "hide") {
+    return {
+      key: "__HIDDEN__",
+      code: "—",
+      label: "Hidden",
+      captured: captured ? captured.token : "",
+      kind: "hidden",
+      order: 99999,
+    };
+  }
+
+  return {
+    key: "UNKNOWN",
+    code: "?",
+    label: (cfg.unmatchedLabel || "Unclassified / Not matched").trim(),
+    captured: captured ? captured.token : "",
+    kind: "unknown",
+    order: 90000,
+  };
+}
+
+function updateActiveRuleSummary() {
+  const enabledCount = classifyConfig.rules.filter(r => r.enabled && r.match.trim()).length;
+  $("activeRuleSummary").textContent = classifyConfig.pattern.trim() || "Rules only";
+  const parts = [`${enabledCount} rule${enabledCount === 1 ? "" : "s"} active`];
+  if (classifyConfig.autoGroup && classifyConfig.pattern.trim()) parts.push("auto-group on");
+  if (classifyConfig.unmatchedAction === "hide") parts.push("hiding unmatched");
+  $("activeRuleDetail").textContent = parts.join(" · ");
+}
+
+/* ---------------------------------------------------------- discovery (streaming) */
+function appendLog(text, cls = "") {
+  logEntries.push({ text, cls });
+  if (logEntries.length > 100) logEntries.shift();
+  $("logCount").textContent = logEntries.length;
+  const el = $("progLog");
+  const row = document.createElement("div");
+  if (cls) row.className = cls;
+  row.textContent = text;
+  el.appendChild(row);
+  while (el.children.length > 100) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+function setProgressUI({ visible = true, state = "running", stage = "", pct = 0, msg = "", checked = 0, total = 0, open = 0, found = 0, elapsed = 0, eta = null }) {
+  const box = $("scanProgress");
+  box.classList.toggle("visible", visible);
+  box.classList.remove("is-running", "is-done", "is-error", "is-cancelled");
+  if (state === "running") box.classList.add("is-running");
+  else if (state === "done") box.classList.add("is-done");
+  else if (state === "error") box.classList.add("is-error");
+  else if (state === "cancelled") box.classList.add("is-cancelled");
+
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  $("progStage").textContent = stage;
+  $("progPct").textContent = clamped + "%";
+  $("progFill").style.width = Math.max(0, Math.min(100, pct)) + "%";
+  $("progTrack").setAttribute("aria-valuenow", String(clamped));
+  $("progMsg").textContent = msg;
+  $("stChecked").textContent = `${checked} / ${total}`;
+  $("stOpen").textContent = String(open);
+  $("stFound").textContent = String(found);
+  const etaTxt = (eta !== null && eta !== undefined && state === "running") ? ` · ~${formatDuration(eta)} left` : "";
+  $("stTime").textContent = formatDuration(elapsed) + etaTxt;
+}
+
+async function scan() {
+  const network = $("network").value.trim();
+  const username = $("username").value;
+  const password = $("password").value;
+  const scheme = $("scheme").value;
+  const port = Number($("cameraPort").value);
+  const probeTimeout = Number($("probeTimeout").value) || 0.5;
+  const timeout = Number($("timeout").value) || 4;
+  const insecureTls = $("insecureTls").checked;
+
+  if (!network || !username || !password) {
+    alert("Enter at least one network target, camera username, and password.");
+    return;
+  }
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    alert("Enter a valid port between 1 and 65535.");
+    return;
+  }
+
+  // Reset scan state
+  cameras = [];
+  checkedCount = 0;
+  selected.clear();
+  activeGroupFilter = "ALL";
+  scanCreds = { username, password };
+  logEntries = [];
+  $("progLog").innerHTML = "";
+  $("logCount").textContent = "0";
+  render();
+
+  const scanId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ("s" + Date.now() + Math.random().toString(16).slice(2));
+  activeScanId = scanId;
+  activeAbort = new AbortController();
+
+  $("scanBtn").disabled = true;
+  $("sadpBtn").disabled = true;
+  $("cancelBtn").classList.remove("hidden");
+  $("cancelBtn").disabled = false;
+
+  setProgressUI({
+    visible: true,
+    state: "running",
+    stage: "Preparing scan…",
+    pct: 0,
+    msg: "Validating target networks and launching workers…",
+    checked: 0, total: estimateHosts(network), open: 0, found: 0, elapsed: 0, eta: null,
+  });
+
+  try {
+    const resp = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: activeAbort.signal,
+      body: JSON.stringify({
+        scan_id: scanId,
+        network,
+        username,
+        password,
+        scheme,
+        port,
+        probe_timeout: probeTimeout,
+        timeout,
+        insecure_tls: insecureTls,
+      }),
+    });
+
+    if (!resp.ok) {
+      let errMsg = `Scan failed (HTTP ${resp.status})`;
+      try {
+        const j = await resp.json();
+        if (j.error) errMsg = j.error;
+      } catch { /* ignore */ }
+      throw new Error(errMsg);
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let lastRenderAt = 0;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!line) continue;
+        let ev;
+        try {
+          ev = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        handleScanEvent(ev);
+        if (ev.event === "result") {
+          const now = performance.now();
+          if (now - lastRenderAt > 80) {
+            lastRenderAt = now;
+            render();
+          }
+        }
+      }
+    }
+    if (buffer.trim()) {
+      try { handleScanEvent(JSON.parse(buffer.trim())); } catch { /* ignore */ }
+    }
+    render();
+  } catch (err) {
+    if (err.name === "AbortError") {
+      setProgressUI({
+        visible: true, state: "cancelled", stage: "Cancelled",
+        pct: parseFloat($("progFill").style.width) || 0,
+        msg: "Scan stopped by user.",
+        checked: checkedCount,
+        total: Number(($("stChecked").textContent.split("/")[1] || "0").trim()) || 0,
+        open: Number($("stOpen").textContent) || 0,
+        found: cameras.filter(c => c.status === "Online").length,
+        elapsed: parseFloat($("stTime").textContent) || 0,
+      });
+      appendLog("Scan aborted by user.", "log-warn");
+    } else {
+      setProgressUI({
+        visible: true, state: "error", stage: "Error",
+        pct: 0, msg: err.message,
+        checked: 0, total: 0, open: 0, found: 0, elapsed: 0,
+      });
+      appendLog("Error: " + err.message, "log-err");
+    }
+  } finally {
+    activeScanId = null;
+    activeAbort = null;
+    $("scanBtn").disabled = false;
+    $("sadpBtn").disabled = false;
+    $("cancelBtn").classList.add("hidden");
+  }
+}
+
+async function sadpDiscover() {
+  const username = $("username").value;
+  const password = $("password").value;
+  const insecureTls = $("insecureTls").checked;
+  const timeout = Number($("timeout").value) || 3;
+
+  cameras = [];
+  checkedCount = 0;
+  selected.clear();
+  activeGroupFilter = "ALL";
+  if (username && password) scanCreds = { username, password };
+  logEntries = [];
+  $("progLog").innerHTML = "";
+  $("logCount").textContent = "0";
+  render();
+
+  const scanId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ("sadp" + Date.now() + Math.random().toString(16).slice(2));
+  activeScanId = scanId;
+  activeAbort = new AbortController();
+
+  $("scanBtn").disabled = true;
+  $("sadpBtn").disabled = true;
+  $("cancelBtn").classList.remove("hidden");
+  $("cancelBtn").disabled = false;
+
+  setProgressUI({
+    visible: true,
+    state: "running",
+    stage: "SADP Layer-2 · Starting…",
+    pct: 0,
+    msg: "Sending multicast probe to 239.255.255.250:37020…",
+    checked: 0, total: 30, open: 0, found: 0, elapsed: 0, eta: 3,
+  });
+
+  try {
+    const resp = await fetch("/api/sadp-discover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: activeAbort.signal,
+      body: JSON.stringify({
+        scan_id: scanId,
+        listen_seconds: 3.0,
+        username,
+        password,
+        enrich_isapi: Boolean(username && password),
+        timeout,
+        insecure_tls: insecureTls,
+      }),
+    });
+    if (!resp.ok) {
+      let errMsg = `SADP failed (HTTP ${resp.status})`;
+      try { const j = await resp.json(); if (j.error) errMsg = j.error; } catch { /* ignore */ }
+      throw new Error(errMsg);
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!line) continue;
+        try { handleScanEvent(JSON.parse(line)); } catch { /* ignore */ }
+        render();
+      }
+    }
+    if (buffer.trim()) {
+      try { handleScanEvent(JSON.parse(buffer.trim())); } catch { /* ignore */ }
+    }
+    render();
+  } catch (err) {
+    if (err.name === "AbortError") {
+      setProgressUI({
+        visible: true, state: "cancelled", stage: "Cancelled",
+        pct: parseFloat($("progFill").style.width) || 0,
+        msg: "SADP discovery stopped by user.",
+        checked: checkedCount, total: 0, open: cameras.length,
+        found: cameras.filter(isActionable).length, elapsed: 0,
+      });
+      appendLog("SADP discovery aborted by user.", "log-warn");
+    } else {
+      setProgressUI({
+        visible: true, state: "error", stage: "Error",
+        pct: 0, msg: err.message,
+        checked: 0, total: 0, open: 0, found: 0, elapsed: 0,
+      });
+      appendLog("Error: " + err.message, "log-err");
+    }
+  } finally {
+    activeScanId = null;
+    activeAbort = null;
+    $("scanBtn").disabled = false;
+    $("sadpBtn").disabled = false;
+    $("cancelBtn").classList.add("hidden");
+  }
+}
+
+function handleScanEvent(ev) {
+  const t = ev.elapsed_s !== undefined ? `[${ev.elapsed_s.toFixed(1)}s] ` : "";
+  if (ev.event === "start") {
+    setProgressUI({
+      visible: true, state: "running",
+      stage: ev.stage_label || "Stage 1/2 · Sweeping ports",
+      pct: ev.percent || 0,
+      msg: ev.message,
+      checked: 0, total: ev.total || 0, open: 0, found: 0, elapsed: 0, eta: null,
+    });
+    appendLog(`${t}${ev.message}`);
+  } else if (ev.event === "progress") {
+    checkedCount = ev.checked || 0;
+    setProgressUI({
+      visible: true, state: "running",
+      stage: ev.stage_label || "Stage 1/2 · Sweeping ports",
+      pct: ev.percent || 0,
+      msg: ev.message,
+      checked: ev.checked || 0,
+      total: ev.total || 0,
+      open: ev.open_count || 0,
+      found: ev.found_count || 0,
+      elapsed: ev.elapsed_s || 0,
+      eta: ev.eta_s,
+    });
+    if (ev.message && ev.message.startsWith("Port ")) {
+      appendLog(`${t}${ev.message}`, "log-open");
+    }
+  } else if (ev.event === "stage") {
+    checkedCount = ev.checked || 0;
+    setProgressUI({
+      visible: true, state: "running",
+      stage: ev.stage_label || "Stage 2/2 · Querying ISAPI",
+      pct: ev.percent || 70,
+      msg: ev.message,
+      checked: ev.checked || 0,
+      total: ev.total || 0,
+      open: ev.open_count || 0,
+      found: ev.found_count || 0,
+      elapsed: ev.elapsed_s || 0,
+      eta: ev.eta_s,
+    });
+    appendLog(`${t}${ev.message}`, "log-open");
+  } else if (ev.event === "result") {
+    const r = ev.result;
+    if (r) {
+      const idx = cameras.findIndex(c => c.ip === r.ip);
+      if (idx >= 0) cameras[idx] = r;
+      else cameras.push(r);
+      const cls = r.status === "Online" ? "log-ok" : r.status === "Not Hikvision" ? "log-warn" : "log-err";
+      const label = r.status === "Online"
+        ? `Online: ${r.name || "Unnamed"} (${r.ip}) ${r.model || ""}`
+        : `${r.status}: ${r.ip} — ${r.error || ""}`;
+      appendLog(`${t}${label}`, cls);
+    }
+    setProgressUI({
+      visible: true, state: "running",
+      stage: ev.stage_label || "Stage 2/2 · Querying ISAPI",
+      pct: ev.percent || 70,
+      msg: ev.message,
+      checked: ev.checked || 0,
+      total: ev.total || 0,
+      open: ev.open_count || 0,
+      found: ev.found_count || 0,
+      elapsed: ev.elapsed_s || 0,
+      eta: ev.eta_s,
+    });
+  } else if (ev.event === "done") {
+    if (Array.isArray(ev.results)) cameras = ev.results;
+    checkedCount = ev.checked || 0;
+    setProgressUI({
+      visible: true,
+      state: ev.cancelled ? "cancelled" : "done",
+      stage: ev.cancelled ? "Scan stopped" : "Scan complete",
+      pct: ev.cancelled ? (ev.percent || 0) : 100,
+      msg: ev.message,
+      checked: ev.checked || 0,
+      total: ev.total || 0,
+      open: ev.open_count || 0,
+      found: ev.found_count || 0,
+      elapsed: ev.elapsed_s || 0,
+      eta: null,
+    });
+    appendLog(`${t}${ev.message}`, ev.cancelled ? "log-warn" : "log-ok");
+  } else if (ev.event === "error") {
+    throw new Error(ev.error || "Scan error");
+  }
+}
+
+async function cancelScan() {
+  $("cancelBtn").disabled = true;
+  if (activeScanId) {
+    fetch("/api/scan/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scan_id: activeScanId }),
+    }).catch(() => {});
+  }
+  if (activeAbort) activeAbort.abort();
+}
+
+/* ---------------------------------------------------------- rendering */
+function getEnrichedCameras() {
+  const compiled = compilePattern(classifyConfig);
+  return cameras.map(c => ({
+    ...c,
+    cls: classifyCameraName(c.name, classifyConfig, compiled),
+  }));
+}
+
+function render() {
+  updateActiveRuleSummary();
+
+  const query = $("filter").value.toLowerCase().trim();
+  const enriched = getEnrichedCameras();
+
+  const onlineTotal = enriched.filter(isActionable).length;
+  const errorTotal = enriched.filter(c => !isActionable(c) && c.status !== "Not Hikvision" && c.status !== "SADP · Inactive").length;
+
+  const matchedGroupsSet = new Set(
+    enriched
+      .filter(c => (isActionable(c) || c.status === "SADP · Inactive") && c.cls.kind !== "hidden" && c.cls.kind !== "unknown")
+      .map(c => c.cls.key)
+  );
+
+  $("total").textContent = onlineTotal;
+  $("failed").textContent = errorTotal;
+  $("failed").className = errorTotal ? "on" : "";
+  $("groupCount").textContent = matchedGroupsSet.size;
+
+  // Keep selection strictly on actionable (online / activated) cameras
+  for (const ip of Array.from(selected)) {
+    if (!cameras.some(c => c.ip === ip && isActionable(c))) {
+      selected.delete(ip);
+    }
+  }
+  $("selCount").textContent = `${selected.size} selected`;
+  $("modifyBtn").disabled = selected.size === 0;
+  $("renameBtn").disabled = selected.size === 0;
+  $("timeBtn").disabled = selected.size === 0;
+  $("rebootBtn").disabled = selected.size === 0;
+  const anyActionable = enriched.some(isActionable);
+  $("openGridBtn").disabled = !anyActionable;
+  $("openGridBtn").textContent = selected.size > 0 ? `Grid view (${selected.size})` : "Grid view";
+  $("openReportBtn").disabled = !anyActionable;
+
+  // Detect duplicate IPs and duplicate MACs across discovered cameras
+  const conflicts = detectConflicts(cameras.filter(c => c.status !== "Not Hikvision"));
+  const banner = $("conflictBanner");
+  if (conflicts.dupIps.length || conflicts.dupMacs.length) {
+    const chips = [];
+    for (const d of conflicts.dupIps) {
+      chips.push(`<button type="button" class="conflict-chip" data-conflict-filter="${esc(d.value)}" title="Click to filter">DUP IP ${esc(d.value)} (&times;${d.count})</button>`);
+    }
+    for (const d of conflicts.dupMacs) {
+      chips.push(`<button type="button" class="conflict-chip" data-conflict-filter="${esc(displayMac(d.value))}" title="Click to filter">DUP MAC ${esc(displayMac(d.value))} (${d.ips.join(", ")})</button>`);
+    }
+    banner.innerHTML = `<strong>&#9888; Conflict detected:</strong> ${conflicts.dupIps.length} duplicate IP(s) and ${conflicts.dupMacs.length} duplicate MAC(s) found.<div class="conflict-chips">${chips.join("")}</div>`;
+    banner.classList.remove("hidden");
+  } else {
+    banner.classList.add("hidden");
+    banner.innerHTML = "";
+  }
+
+  // Build visible dataset before group-chip filter so chips show counts
+  const baseVisible = enriched.filter(c => {
+    if (c.status === "Not Hikvision") return false;
+    if (c.cls.kind === "hidden") return false;
+    if (!query) return true;
+    return [c.name, c.ip, c.mac, c.model, c.firmware, c.status, c.cls.code, c.cls.label, c.error]
+      .join(" ").toLowerCase().includes(query);
+  });
+
+  // Group counts for filter chips
+  const groupMap = new Map();
+  for (const c of baseVisible) {
+    if (!groupMap.has(c.cls.key)) {
+      groupMap.set(c.cls.key, {
+        key: c.cls.key,
+        code: c.cls.code,
+        label: c.cls.label,
+        kind: c.cls.kind,
+        order: c.cls.order,
+        items: [],
+      });
+    }
+    groupMap.get(c.cls.key).items.push(c);
+  }
+  const allGroups = Array.from(groupMap.values()).sort((a, b) => a.order - b.order || a.code.localeCompare(b.code));
+
+  if (activeGroupFilter !== "ALL" && !groupMap.has(activeGroupFilter)) {
+    activeGroupFilter = "ALL";
+  }
+
+  // Render quick filter chips
+  if (allGroups.length > 1) {
+    $("groupChips").innerHTML = [
+      `<button type="button" class="chip ${activeGroupFilter === "ALL" ? "active" : ""}" data-group-chip="ALL">All <span class="badge-n">${baseVisible.length}</span></button>`,
+      ...allGroups.map(g =>
+        `<button type="button" class="chip ${activeGroupFilter === g.key ? "active" : ""}" data-group-chip="${esc(g.key)}">${esc(g.code)} <span class="badge-n">${g.items.length}</span></button>`
+      ),
+    ].join("");
+  } else {
+    $("groupChips").innerHTML = "";
+  }
+
+  const shownGroups = activeGroupFilter === "ALL"
+    ? allGroups
+    : allGroups.filter(g => g.key === activeGroupFilter);
+
+  const shownCount = shownGroups.reduce((acc, g) => acc + g.items.length, 0);
+  $("resultCount").textContent = checkedCount
+    ? `${shownCount} shown · ${checkedCount} checked`
+    : "No scan yet";
+
+  if (!shownGroups.length) {
+    const hasData = cameras.length > 0;
+    $("rows").innerHTML = `
+      <div class="empty">
+        <b>${hasData ? "No matching devices" : "No cameras yet"}</b>
+        ${hasData
+          ? "Adjust your filter or review your Capture & classify rules."
+          : "Enter your target networks and credentials on the left, then select Discover cameras."}
+      </div>`;
+    return;
+  }
+
+  $("rows").innerHTML = shownGroups.map(g => {
+    const sorted = g.items.slice().sort(ipSort);
+    const onlineIps = sorted.filter(isActionable).map(c => c.ip);
+    const allSel = onlineIps.length > 0 && onlineIps.every(ip => selected.has(ip));
+    const headChk = onlineIps.length
+      ? `<input type="checkbox" class="grp-chk" data-group-ips="${esc(onlineIps.join(","))}" ${allSel ? "checked" : ""} aria-label="Select all in ${esc(g.label)}">`
+      : "";
+
+    const bodyRows = sorted.map((c, idx) => {
+      const canAct = isActionable(c);
+      const rowChk = canAct
+        ? `<input type="checkbox" class="row-chk" data-ip="${esc(c.ip)}" ${selected.has(c.ip) ? "checked" : ""} aria-label="Select ${esc(c.name || c.ip)}">`
+        : "";
+      const ct = cameraType(c.model);
+      const capTag = (c.cls.captured && c.cls.kind !== "unknown")
+        ? `<span class="tag-cap" title="Captured value">${esc(c.cls.captured)}</span>`
+        : "";
+      const rtt = c.rtt_ms !== undefined && c.rtt_ms !== null
+        ? `<div class="small" style="margin-top:1px">${c.rtt_ms.toFixed(0)} ms</div>`
+        : "";
+      const sadpMeta = c.discovery === "sadp"
+        ? `<div class="sadp-meta">${c.subnet_mask ? "Mask " + esc(c.subnet_mask) : ""}${c.gateway ? " · GW " + esc(c.gateway) : ""}${c.http_port && c.http_port !== 80 ? " · :" + esc(c.http_port) : ""}${c.dhcp ? " · DHCP" : ""}</div>`
+        : "";
+      const actionsHtml = canAct
+        ? `<div class="row-acts"><button type="button" class="row-view-btn" data-live-ip="${esc(c.ip)}" title="Open snapshot live view">View</button><button type="button" class="row-health-btn" data-health-ip="${esc(c.ip)}" title="Check storage/HDD and recording channel health">Health</button></div>`
+        : c.status === "SADP · Inactive"
+        ? `<button type="button" class="row-activate-btn" data-activate-ip="${esc(c.ip)}" title="Set initial admin password to activate this camera">Activate</button>`
+        : "";
+      const hasDupIp = conflicts.dupIpSet.has(c.ip);
+      const hasDupMac = Boolean(normMac(c.mac) && conflicts.dupMacSet.has(normMac(c.mac)));
+      const dupTags = (hasDupIp ? '<span class="tag-dup">DUP IP</span>' : "") + (hasDupMac ? '<span class="tag-dup">DUP MAC</span>' : "");
+      const rowClasses = [selected.has(c.ip) ? "is-selected" : "", (hasDupIp || hasDupMac) ? "is-conflict" : ""].filter(Boolean).join(" ");
+      return `
+        <tr class="${rowClasses}">
+          <td class="chk">${rowChk}</td>
+          <td class="num">${idx + 1}</td>
+          <td><strong>${esc(c.name || (c.discovery === "sadp" ? "SADP device" : "Unnamed device"))}</strong>${capTag}${dupTags}</td>
+          <td class="mono">${esc(c.ip)}${rtt}</td>
+          <td class="mono">${esc(displayMac(c.mac))}</td>
+          <td>${ct ? esc(ct.label) : '<span class="muted">Unknown</span>'}</td>
+          <td class="mono">${esc(c.model || "")}</td>
+          <td class="mono">${esc(c.firmware || "")}</td>
+          <td>
+            <span class="${statusClass(c)}">${esc(c.status)}</span>
+            ${sadpMeta}
+            ${c.error ? `<div class="small" style="margin-top:2px">${esc(c.error)}</div>` : ""}
+          </td>
+          <td>${actionsHtml}</td>
+        </tr>`;
+    }).join("");
+
+    const cardCls = g.kind === "unknown" ? "floor unknown" : g.kind === "auto" ? "floor auto" : "floor";
+    return `
+      <section class="${cardCls}">
+        <div class="floor-head">
+          <span class="floor-code">${esc(g.code)}</span>
+          <div>
+            <span class="floor-name">${esc(g.label)}</span>
+            ${g.kind === "auto" ? ' <span class="floor-sub">(auto-captured)</span>' : ""}
+          </div>
+          <span class="floor-count">${sorted.length} ${sorted.length === 1 ? "device" : "devices"}</span>
+          ${onlineIps.length ? `<button type="button" class="grid-floor-btn" data-grid-ips="${esc(onlineIps.join(","))}" data-grid-title="${esc(g.code + " — " + g.label)}" title="Open snapshot grid for this group">Grid</button>` : ""}
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="chk">${headChk}</th>
+                <th>No</th>
+                <th>Camera name</th>
+                <th>IP address</th>
+                <th>MAC address</th>
+                <th>Camera type</th>
+                <th>Model</th>
+                <th>Firmware</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        </div>
+      </section>`;
+  }).join("");
+}
+
+/* ---------------------------------------------------------- CSV export */
+function csvCell(v) {
+  return '"' + String(v ?? "").replace(/"/g, '""') + '"';
+}
+
+function safeCsvText(s) {
+  const str = String(s ?? "");
+  return /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+}
+
+function exportCSV() {
+  const query = $("filter").value.toLowerCase().trim();
+  const list = getEnrichedCameras()
+    .filter(isActionable)
+    .filter(c => c.cls.kind !== "hidden")
+    .filter(c => activeGroupFilter === "ALL" || c.cls.key === activeGroupFilter)
+    .filter(c => !query || [c.name, c.ip, c.mac, c.model, c.firmware, c.cls.code, c.cls.label].join(" ").toLowerCase().includes(query))
+    .sort(ipSort);
+
+  if (!list.length) {
+    alert("No online cameras in the current view to export. Run Discover cameras first.");
+    return;
+  }
+
+  const header = ["No", "IP Address", "OSD Name", "Classification", "Captured", "Camera Type", "MAC Address", "Model", "Username", "Password"];
+  const rows = list.map((c, i) => {
+    const ct = cameraType(c.model);
+    return [
+      i + 1,
+      c.ip,
+      safeCsvText(c.name || ""),
+      safeCsvText(c.cls.label || ""),
+      safeCsvText(c.cls.captured || ""),
+      ct ? ct.csv : "UNKNOWN",
+      displayMac(c.mac),
+      safeCsvText(c.model || ""),
+      scanCreds.username,
+      scanCreds.password,
+    ];
+  });
+
+  const csv = "\ufeff" + [header, ...rows].map(r => r.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "custom_sadp_inventory.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------------------------------------------------------- classify rules modal */
+function openClassifyModal() {
+  draftConfig = cloneConfig(classifyConfig);
+  $("clsPattern").value = draftConfig.pattern;
+  $("clsAnchor").value = draftConfig.anchor;
+  $("clsRegex").checked = draftConfig.isRegex;
+  $("clsAutoGroup").checked = draftConfig.autoGroup;
+  $("clsAutoTemplate").value = draftConfig.autoTemplate;
+  $("clsUnmatchedAction").value = draftConfig.unmatchedAction;
+  $("clsUnmatchedLabel").value = draftConfig.unmatchedLabel;
+  $("suggestNote").classList.add("hidden");
+  renderRulesTable();
+  updateClassifyPreview();
+  $("classifyOverlay").classList.add("open");
+}
+
+function syncDraftFromFields() {
+  if (!draftConfig) return;
+  draftConfig.pattern = $("clsPattern").value;
+  draftConfig.anchor = $("clsAnchor").value;
+  draftConfig.isRegex = $("clsRegex").checked;
+  draftConfig.autoGroup = $("clsAutoGroup").checked;
+  draftConfig.autoTemplate = $("clsAutoTemplate").value;
+  draftConfig.unmatchedAction = $("clsUnmatchedAction").value;
+  draftConfig.unmatchedLabel = $("clsUnmatchedLabel").value;
+}
+
+function renderRulesTable() {
+  const tbody = $("rulesTbody");
+  if (!draftConfig.rules.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted" style="padding:12px;text-align:center">No rules defined. Click "+ Add rule" or "Suggest from scan".</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = draftConfig.rules.map((r, i) => `
+    <tr data-rule-idx="${i}">
+      <td><input type="checkbox" class="r-enabled" ${r.enabled ? "checked" : ""} aria-label="Enable rule ${i + 1}"></td>
+      <td><input type="text" class="r-match rule-match" value="${esc(r.match)}" placeholder="e.g. 2F or EXT-*"></td>
+      <td><input type="text" class="r-badge rule-badge" value="${esc(r.badge)}" placeholder="2F"></td>
+      <td><input type="text" class="r-label" value="${esc(r.label)}" placeholder="Second floor"></td>
+      <td>
+        <div class="rule-ops">
+          <button type="button" class="icon-btn" data-rule-op="up" title="Move up" ${i === 0 ? "disabled" : ""}>&#8593;</button>
+          <button type="button" class="icon-btn" data-rule-op="down" title="Move down" ${i === draftConfig.rules.length - 1 ? "disabled" : ""}>&#8595;</button>
+          <button type="button" class="icon-btn del" data-rule-op="del" title="Remove">&times;</button>
+        </div>
+      </td>
+    </tr>`).join("");
+}
+
+function updateClassifyPreview() {
+  syncDraftFromFields();
+  const comp = compilePattern(draftConfig);
+  const errEl = $("clsPatternErr");
+  if (comp.error) {
+    errEl.textContent = comp.error;
+    errEl.classList.remove("hidden");
+  } else {
+    errEl.classList.add("hidden");
+  }
+
+  const realNames = cameras
+    .filter(c => c.status === "Online" && c.name)
+    .map(c => c.name);
+  const uniqueNames = Array.from(new Set(realNames)).slice(0, 20);
+  const usingReal = uniqueNames.length > 0;
+  const testNames = usingReal ? uniqueNames : SAMPLE_NAMES;
+
+  $("previewSourceNote").textContent = usingReal
+    ? `Previewing ${testNames.length} scanned camera name${testNames.length === 1 ? "" : "s"}`
+    : "No scan yet — previewing sample names";
+
+  $("clsPreviewTbody").innerHTML = testNames.map(n => {
+    const res = classifyCameraName(n, draftConfig, comp);
+    const clsStyle = res.kind === "rule"
+      ? "color:var(--ok);font-weight:600"
+      : res.kind === "auto"
+      ? "color:var(--blue);font-weight:600"
+      : res.kind === "hidden"
+      ? "color:var(--bad)"
+      : "color:var(--steel)";
+    return `
+      <tr>
+        <td class="mono">${esc(n)}</td>
+        <td class="mono">${res.captured ? esc(res.captured) : '<span class="muted">—</span>'}</td>
+        <td style="${clsStyle}">${res.kind === "hidden" ? "Hidden" : `${esc(res.code)} — ${esc(res.label)}`}</td>
+      </tr>`;
+  }).join("");
+}
+
+function suggestRulesFromScan() {
+  syncDraftFromFields();
+  const comp = compilePattern(draftConfig);
+  const existing = new Set(draftConfig.rules.map(r => r.match.trim().toUpperCase()));
+  const names = cameras.filter(c => c.status === "Online" && c.name).map(c => c.name);
+
+  if (!names.length) {
+    $("suggestNote").textContent = "Run a scan first so Custom SADP can detect names from your cameras.";
+    $("suggestNote").style.color = "var(--warn)";
+    $("suggestNote").classList.remove("hidden");
+    return;
+  }
+
+  let added = 0;
+  for (const n of names) {
+    let candidate = "";
+    if (comp.regex) {
+      const m = n.match(comp.regex);
+      if (m) {
+        if (comp.mode === "regex") {
+          candidate = (m[1] !== undefined ? m[1] : m[0]).toUpperCase();
+        } else {
+          const inner = m[2] !== undefined ? m[2].toUpperCase() : m[1].toUpperCase();
+          candidate = comp.hasWildcard
+            ? (comp.starSuffix ? inner + comp.starSuffix.toUpperCase() : inner)
+            : m[1].toUpperCase();
+        }
+      }
+    }
+    if (!candidate) {
+      const pref = n.trim().match(/^([A-Za-z0-9]{2,10})[-_ ]/);
+      if (pref) candidate = pref[1].toUpperCase() + "-*";
+    }
+    if (candidate && !existing.has(candidate)) {
+      existing.add(candidate);
+      const badge = candidate.replace(/-\*$/, "").slice(0, 8);
+      draftConfig.rules.push({
+        enabled: true,
+        match: candidate,
+        badge,
+        label: candidate.replace(/-\*$/, "") + " group",
+      });
+      added++;
+    }
+  }
+
+  if (added > 0) {
+    $("suggestNote").textContent = `Added ${added} suggested rule${added === 1 ? "" : "s"} from your scan. Rename the labels as you like, then click Save & apply.`;
+    $("suggestNote").style.color = "var(--ok)";
+  } else {
+    $("suggestNote").textContent = "No new unmatched prefixes or pattern values found in the current scan.";
+    $("suggestNote").style.color = "var(--steel)";
+  }
+  $("suggestNote").classList.remove("hidden");
+  renderRulesTable();
+  updateClassifyPreview();
+}
+
+function saveClassifyRules() {
+  syncDraftFromFields();
+  const comp = compilePattern(draftConfig);
+  if (comp.error) {
+    alert(comp.error);
+    return;
+  }
+  draftConfig.rules = draftConfig.rules
+    .map(r => ({
+      enabled: Boolean(r.enabled),
+      match: r.match.trim(),
+      badge: (r.badge || r.match).trim().toUpperCase(),
+      label: (r.label || r.badge || r.match).trim(),
+    }))
+    .filter(r => r.match.length > 0);
+  classifyConfig = cloneConfig(draftConfig);
+  saveConfigToStorage(classifyConfig);
+  activeGroupFilter = "ALL";
+  closeModal("classifyOverlay");
+  render();
+}
+
+/* ---------------------------------------------------------- network config modal */
+function openNetPanel() {
+  if (!selected.size) return;
+  $("formStage").classList.remove("hidden");
+  $("previewStage").classList.add("hidden");
+  $("resultStage").classList.add("hidden");
+  $("applyBtn").disabled = false;
+  $("applyBtn").textContent = "Apply changes";
+
+  const list = cameras.filter(c => selected.has(c.ip)).sort(ipSort);
+  $("selHeadline").textContent = `${list.length} ${list.length === 1 ? "camera" : "cameras"}`;
+  $("selList").innerHTML = list.map(c =>
+    `<div>${esc(c.ip)} — ${esc(c.name || "Unnamed device")} (${esc(displayMac(c.mac))})</div>`
+  ).join("");
+  $("incrementNote").textContent = list.length > 1
+    ? `Each camera gets the next consecutive IP starting from the address above (${list.length} addresses needed).`
+    : "";
+  $("adminUser").value = scanCreds.username || "";
+  $("adminPass").value = "";
+  lastAutoGateway = "";
+  $("gateway").value = "";
+  $("startIp").value = list.length ? list[0].ip : "";
+  guessGateway();
+  $("netOverlay").classList.add("open");
+}
+
+function guessGateway() {
+  const n = ipToInt($("startIp").value);
+  if (n === null) return;
+  const guessed = intToIp(((n & 0xffffff00) >>> 0) + 1);
+  const cur = $("gateway").value.trim();
+  if (!cur || cur === lastAutoGateway) {
+    $("gateway").value = guessed;
+    lastAutoGateway = guessed;
+  }
+}
+
+function previewNetChanges() {
+  const list = cameras.filter(c => selected.has(c.ip)).sort(ipSort);
+  const startStr = $("startIp").value.trim();
+  const mask = $("mask").value.trim();
+  const gw = $("gateway").value.trim();
+  const user = $("adminUser").value;
+  const pass = $("adminPass").value;
+
+  const startInt = ipToInt(startStr);
+  if (startInt === null) return alert("Enter a valid starting IPv4 address, e.g. 10.10.162.50");
+  if (!isValidNetmask(mask)) return alert("Enter a valid IPv4 subnet mask, e.g. 255.255.255.0");
+  if (gw && ipToInt(gw) === null) return alert("Default gateway must be a valid IPv4 address (or leave blank).");
+  if (!user || !pass) return alert("Enter the admin username and password for these cameras.");
+  if (startInt + list.length - 1 > 0xffffffff) return alert("Starting IP overflows IPv4 range.");
+
+  previewList = list.map((c, idx) => {
+    const val = (startInt + idx) >>> 0;
+    const lastOctet = val & 255;
+    return {
+      ip: c.ip,
+      name: c.name,
+      mac: c.mac,
+      newIp: intToIp(val),
+      warn: lastOctet === 0 || lastOctet === 255,
+    };
+  });
+
+  if (previewList.some(p => p.warn)) {
+    if (!confirm("One or more generated addresses end in .0 or .255 (usually reserved network/broadcast). Continue anyway?")) {
+      return;
+    }
+  }
+
+  $("previewTable").innerHTML = `
+    <thead>
+      <tr><th>No</th><th>Camera</th><th>Current IP</th><th></th><th>New IP</th><th>Mask / Gateway</th></tr>
+    </thead>
+    <tbody>
+      ${previewList.map((p, i) => `
+        <tr>
+          <td class="num">${i + 1}</td>
+          <td class="name">${esc(p.name || "Unnamed device")}</td>
+          <td>${esc(p.ip)}</td>
+          <td class="arrow">&rarr;</td>
+          <td>${esc(p.newIp)}${p.warn ? ' <span class="result-warn">&#9888;</span>' : ""}</td>
+          <td>${esc(mask)}${gw ? " / " + esc(gw) : ""}</td>
+        </tr>`).join("")}
+    </tbody>`;
+  $("formStage").classList.add("hidden");
+  $("previewStage").classList.remove("hidden");
+}
+
+async function applyNetChanges() {
+  const mask = $("mask").value.trim();
+  const gateway = $("gateway").value.trim();
+  const username = $("adminUser").value;
+  const password = $("adminPass").value;
+  const scheme = $("scheme").value;
+  const port = Number($("cameraPort").value);
+  const insecureTls = $("insecureTls").checked;
+
+  $("previewStage").classList.add("hidden");
+  $("resultStage").classList.remove("hidden");
+
+  const table = $("resultTable");
+  table.innerHTML = `
+    <thead><tr><th>Camera</th><th>Current IP</th><th></th><th>New IP</th><th>Result</th></tr></thead>
+    <tbody id="resultTbody"></tbody>`;
+  const tbody = $("resultTbody");
+  const total = previewList.length;
+
+  const box = $("applyProgress");
+  box.classList.remove("is-done", "is-error", "is-cancelled");
+  box.classList.add("is-running");
+  $("applyStage").textContent = `Applying settings (0/${total})`;
+  $("applyPct").textContent = "0%";
+  $("applyFill").style.width = "0%";
+
+  let okCount = 0;
+  let warnCount = 0;
+  let failCount = 0;
+
+  for (let i = 0; i < total; i++) {
+    const item = previewList[i];
+    $("applyStage").textContent = `Applying settings (${i + 1}/${total})`;
+    $("applyMsg").textContent = `Sending new IP ${item.newIp} to ${item.name || item.ip} (${item.ip})…`;
+    const pct = Math.round((i / total) * 100);
+    $("applyPct").textContent = pct + "%";
+    $("applyFill").style.width = pct + "%";
+
+    let res;
+    try {
+      const resp = await fetch("/api/configure-network", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username, password, scheme, port, timeout: 6,
+          mask, gateway, insecure_tls: insecureTls,
+          cameras: [{ ip: item.ip, new_ip: item.newIp }],
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Request failed");
+      res = (data.results && data.results[0]) || { ip: item.ip, new_ip: item.newIp, status: "Failed", detail: "No response." };
+    } catch (err) {
+      res = { ip: item.ip, new_ip: item.newIp, status: "Failed", detail: err.message };
+    }
+
+    if (res.status === "Applied") okCount++;
+    else if (res.status === "Uncertain") warnCount++;
+    else failCount++;
+
+    const stCls = res.status === "Applied" ? "result-ok" : res.status === "Uncertain" ? "result-warn" : "result-bad";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="name">${esc(item.name || "—")}</td>
+      <td>${esc(res.ip)}</td>
+      <td class="arrow">&rarr;</td>
+      <td>${esc(res.new_ip)}</td>
+      <td class="result">
+        <span class="${stCls}">${esc(res.status)}</span>
+        <div class="small" style="margin-top:2px">${esc(res.detail || "")}</div>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+
+  box.classList.remove("is-running");
+  box.classList.add(failCount > 0 && okCount === 0 ? "is-error" : "is-done");
+  $("applyStage").textContent = "Finished";
+  $("applyPct").textContent = "100%";
+  $("applyFill").style.width = "100%";
+  $("applyMsg").textContent = `${okCount} applied · ${warnCount} uncertain · ${failCount} failed.`;
+}
+
+/* ---------------------------------------------------------- Camera Grid View modal */
+const GRID_PAGE_SIZE = 16;
+const GRID_MAX_CONCURRENT = 4;
+
+let gridState = {
+  cams: [],
+  title: "Camera grid view",
+  page: 0,
+  running: false,
+  paused: false,
+  suspendedByLive: false,
+  timer: null,
+  inFlight: new Set(),
+  urls: new Map(),
+  tiles: new Map(),
+  statuses: new Map(),
+  authBlocked: new Set(),
+  roundId: 0,
+};
+
+function getGridPageCams() {
+  const start = gridState.page * GRID_PAGE_SIZE;
+  return gridState.cams.slice(start, start + GRID_PAGE_SIZE);
+}
+
+function getGridCreds() {
+  return {
+    username: scanCreds.username || $("username").value || "",
+    password: scanCreds.password || $("password").value || "",
+  };
+}
+
+function openGridView(camList = null, title = "") {
+  const creds = getGridCreds();
+  if (!creds.username || !creds.password) {
+    alert("Enter the camera username and password first to open Camera Grid View.");
+    return;
+  }
+
+  let list = camList;
+  let heading = title;
+  if (!Array.isArray(list)) {
+    if (selected.size > 0) {
+      list = cameras.filter(c => selected.has(c.ip) && isActionable(c)).sort(ipSort);
+      heading = `Camera grid view · ${list.length} selected`;
+    } else {
+      const query = $("filter").value.toLowerCase().trim();
+      list = getEnrichedCameras()
+        .filter(isActionable)
+        .filter(c => c.cls.kind !== "hidden")
+        .filter(c => activeGroupFilter === "ALL" || c.cls.key === activeGroupFilter)
+        .filter(c => !query || [c.name, c.ip, c.mac, c.model, c.firmware, c.status, c.cls.code, c.cls.label, c.error].join(" ").toLowerCase().includes(query))
+        .sort(ipSort);
+      heading = activeGroupFilter === "ALL" ? "Camera grid view · All visible" : "Camera grid view · Filtered group";
+    }
+  }
+  if (!list.length) {
+    alert("No online cameras to show in Grid View.");
+    return;
+  }
+
+  stopGridView();
+  gridState.cams = list.slice();
+  gridState.title = heading || "Camera grid view";
+  gridState.page = 0;
+  gridState.paused = false;
+  gridState.suspendedByLive = false;
+  gridState.authBlocked.clear();
+  gridState.running = true;
+
+  $("gridTitle").textContent = gridState.title;
+  $("gridPauseBtn").textContent = "Pause";
+  applyGridCols();
+  renderGridPage();
+  $("gridOverlay").classList.add("open");
+  runGridRound();
+}
+
+function applyGridCols() {
+  const grid = $("camGrid");
+  grid.classList.remove("cols-2", "cols-3", "cols-4");
+  const val = $("gridCols").value;
+  if (val === "2" || val === "3" || val === "4") grid.classList.add("cols-" + val);
+}
+
+function clearGridMedia() {
+  for (const ctrl of gridState.inFlight) {
+    try { ctrl.abort(); } catch { /* ignore */ }
+  }
+  gridState.inFlight.clear();
+  for (const url of gridState.urls.values()) {
+    URL.revokeObjectURL(url);
+  }
+  gridState.urls.clear();
+  gridState.tiles.clear();
+  gridState.statuses.clear();
+}
+
+function stopGridView() {
+  gridState.running = false;
+  gridState.roundId++;
+  if (gridState.timer) {
+    clearTimeout(gridState.timer);
+    gridState.timer = null;
+  }
+  clearGridMedia();
+}
+
+function renderGridPage() {
+  clearGridMedia();
+  const pageCams = getGridPageCams();
+  const totalPages = Math.max(1, Math.ceil(gridState.cams.length / GRID_PAGE_SIZE));
+  const start = gridState.page * GRID_PAGE_SIZE;
+  const end = start + pageCams.length;
+
+  $("gridPageInfo").textContent = `${start + 1}–${end} of ${gridState.cams.length} (page ${gridState.page + 1}/${totalPages})`;
+  $("gridPrevBtn").disabled = gridState.page <= 0;
+  $("gridNextBtn").disabled = gridState.page >= totalPages - 1;
+  $("gridSubtitle").textContent = `${gridState.cams.length} camera${gridState.cams.length === 1 ? "" : "s"} · Click any tile for full Live View.`;
+
+  const grid = $("camGrid");
+  grid.innerHTML = "";
+  for (const cam of pageCams) {
+    const tile = document.createElement("div");
+    tile.className = "cam-tile";
+    tile.dataset.gridOpenIp = cam.ip;
+    tile.title = `${cam.name || cam.ip} (${cam.ip}) — click for full Live View`;
+    tile.innerHTML = `
+      <img alt="${esc(cam.name || cam.ip)}" class="hidden">
+      <div class="cam-tile-msg"><b>${esc(cam.name || "Camera")}</b><span>Loading snapshot…</span></div>
+      <div class="cam-tile-head">
+        <span class="cam-tile-name"><span class="cam-dot"></span>${esc(cam.name || "Unnamed")}</span>
+      </div>
+      <div class="cam-tile-foot">
+        <span>${esc(cam.ip)}</span>
+        <span class="cam-lat">—</span>
+      </div>`;
+    grid.appendChild(tile);
+    gridState.tiles.set(cam.ip, tile);
+    gridState.statuses.set(cam.ip, "loading");
+  }
+  updateGridStats();
+}
+
+function updateGridStats() {
+  const total = gridState.tiles.size;
+  let loaded = 0, errs = 0;
+  for (const st of gridState.statuses.values()) {
+    if (st === "ok") loaded++;
+    else if (st === "err" || st === "auth") errs++;
+  }
+  $("gridLoadedCount").textContent = `${loaded} / ${total}`;
+  $("gridErrCount").textContent = String(errs);
+}
+
+async function fetchGridTile(cam, roundId) {
+  const tile = gridState.tiles.get(cam.ip);
+  if (!tile || !gridState.running || roundId !== gridState.roundId) return;
+
+  const creds = getGridCreds();
+  const scheme = $("scheme").value;
+  const port = cam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80);
+  const channel = $("gridChannel").value;
+  const dot = tile.querySelector(".cam-dot");
+  const msg = tile.querySelector(".cam-tile-msg");
+  const lat = tile.querySelector(".cam-lat");
+  const img = tile.querySelector("img");
+
+  const ctrl = new AbortController();
+  gridState.inFlight.add(ctrl);
+  const t0 = performance.now();
+
+  try {
+    const resp = await fetch("/api/snapshot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        ip: cam.ip,
+        username: creds.username,
+        password: creds.password,
+        scheme,
+        port,
+        channel,
+        timeout: 5,
+        insecure_tls: $("insecureTls").checked,
+      }),
+    });
+    if (!resp.ok) {
+      let errText = `HTTP ${resp.status}`;
+      try { const j = await resp.json(); if (j.error) errText = j.error; } catch { /* ignore */ }
+      if (resp.status === 401 || resp.status === 403) {
+        gridState.authBlocked.add(cam.ip);
+        gridState.statuses.set(cam.ip, "auth");
+        dot.className = "cam-dot auth";
+        msg.className = "cam-tile-msg err";
+        msg.innerHTML = `<b>HTTP ${resp.status}</b><span>Paused to prevent lockout · click to enter password</span>`;
+        msg.classList.remove("hidden");
+        lat.textContent = `HTTP ${resp.status}`;
+        updateGridStats();
+        return;
+      }
+      throw new Error(errText);
+    }
+
+    const blob = await resp.blob();
+    if (!gridState.running || roundId !== gridState.roundId) return;
+
+    const elapsed = Math.round(performance.now() - t0);
+    const nextUrl = URL.createObjectURL(blob);
+    img.onload = () => {
+      const prev = gridState.urls.get(cam.ip);
+      if (prev && prev !== nextUrl) URL.revokeObjectURL(prev);
+      gridState.urls.set(cam.ip, nextUrl);
+    };
+    img.src = nextUrl;
+    img.classList.remove("hidden");
+    msg.classList.add("hidden");
+    dot.className = "cam-dot live";
+    lat.textContent = `${elapsed} ms`;
+    gridState.statuses.set(cam.ip, "ok");
+    updateGridStats();
+  } catch (err) {
+    if (err.name === "AbortError" || !gridState.running || roundId !== gridState.roundId) return;
+    gridState.statuses.set(cam.ip, "err");
+    dot.className = "cam-dot err";
+    lat.textContent = "err";
+    if (!gridState.urls.has(cam.ip)) {
+      msg.className = "cam-tile-msg err";
+      msg.innerHTML = `<b>Unavailable</b><span>${esc(err.message)}</span>`;
+      msg.classList.remove("hidden");
+    }
+    updateGridStats();
+  } finally {
+    gridState.inFlight.delete(ctrl);
+  }
+}
+
+async function runGridRound(force = false) {
+  if (!gridState.running) return;
+  if (!force && (gridState.paused || gridState.suspendedByLive)) return;
+
+  if (gridState.timer) {
+    clearTimeout(gridState.timer);
+    gridState.timer = null;
+  }
+  const roundId = ++gridState.roundId;
+  const queue = getGridPageCams().filter(c => force || !gridState.authBlocked.has(c.ip));
+  if (force) gridState.authBlocked.clear();
+
+  if (!queue.length) {
+    $("gridStatusText").textContent = "Idle";
+    return;
+  }
+
+  $("gridStatusText").textContent = `Refreshing ${queue.length}…`;
+  let idx = 0;
+  const workerCount = Math.min(GRID_MAX_CONCURRENT, queue.length);
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (idx < queue.length && gridState.running && roundId === gridState.roundId) {
+      if (!force && (gridState.paused || gridState.suspendedByLive)) break;
+      const cam = queue[idx++];
+      await fetchGridTile(cam, roundId);
+    }
+  });
+  await Promise.all(workers);
+
+  if (!gridState.running || roundId !== gridState.roundId) return;
+
+  const intervalMs = Number($("gridInterval").value);
+  if (intervalMs === 0) {
+    $("gridStatusText").textContent = "Manual mode";
+  } else if (gridState.paused || gridState.suspendedByLive) {
+    $("gridStatusText").textContent = "Paused";
+  } else {
+    $("gridStatusText").textContent = `Live (every ${intervalMs / 1000}s)`;
+    gridState.timer = setTimeout(() => runGridRound(false), intervalMs);
+  }
+}
+
+/* ---------------------------------------------------------- Live View modal */
+let liveState = {
+  cam: null,
+  running: false,
+  paused: false,
+  timer: null,
+  abort: null,
+  objectUrl: null,
+  frames: 0,
+  lastFrameAt: 0,
+  fpsSamples: [],
+  username: "",
+  password: "",
+};
+
+function openLiveView(ip) {
+  const cam = cameras.find(c => c.ip === ip);
+  if (!cam) return;
+  stopLiveStream();
+
+  const scheme = $("scheme").value;
+  const port = cam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80);
+
+  liveState.cam = { ...cam, _scheme: scheme, _port: port };
+  liveState.frames = 0;
+  liveState.lastFrameAt = 0;
+  liveState.fpsSamples = [];
+  liveState.paused = false;
+  liveState.username = scanCreds.username || $("username").value || "";
+  liveState.password = scanCreds.password || $("password").value || "";
+
+  $("liveTitle").textContent = cam.name || cam.model || "Live view";
+  $("liveSubtitle").textContent = `${cam.ip}:${port} · ${displayMac(cam.mac) || "No MAC"}`;
+  $("liveOpenWeb").href = `${scheme}://${cam.ip}:${port}/`;
+  $("livePauseBtn").textContent = "Pause";
+  $("liveSaveBtn").disabled = true;
+  $("liveImg").classList.add("hidden");
+  $("liveFrames").textContent = "0";
+  $("liveRes").textContent = "—";
+  $("liveLatency").textContent = "—";
+  $("liveActualFps").textContent = "—";
+  $("liveUser").value = liveState.username;
+  $("livePass").value = liveState.password;
+  $("liveAuthBar").classList.add("hidden");
+
+  $("liveOverlay").classList.add("open");
+
+  if (!liveState.username || !liveState.password) {
+    $("liveStateText").textContent = "Credentials needed";
+    showLiveOverlay("Login required", "Enter this camera's username and password below to start Live View.");
+    $("liveAuthBar").classList.remove("hidden");
+    $("liveUser").focus();
+    return;
+  }
+
+  liveState.running = true;
+  showLiveOverlay("Connecting…", "Requesting snapshot via local helper proxy…");
+  $("liveStateText").textContent = "Connecting";
+  fetchNextLiveFrame();
+}
+
+function showLiveOverlay(title, detail) {
+  const box = $("liveOverlayMsg");
+  box.innerHTML = `<b>${esc(title)}</b><span>${esc(detail)}</span>`;
+  box.classList.remove("hidden");
+}
+
+function stopLiveStream() {
+  liveState.running = false;
+  if (liveState.timer) {
+    clearTimeout(liveState.timer);
+    liveState.timer = null;
+  }
+  if (liveState.abort) {
+    liveState.abort.abort();
+    liveState.abort = null;
+  }
+  if (liveState.objectUrl) {
+    URL.revokeObjectURL(liveState.objectUrl);
+    liveState.objectUrl = null;
+  }
+}
+
+async function fetchNextLiveFrame() {
+  if (!liveState.running || liveState.paused || !liveState.cam) return;
+  const cam = liveState.cam;
+  const channel = $("liveChannel").value;
+  const intervalMs = Number($("liveFps").value);
+  const t0 = performance.now();
+
+  liveState.abort = new AbortController();
+  try {
+    const resp = await fetch("/api/snapshot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: liveState.abort.signal,
+      body: JSON.stringify({
+        ip: cam.ip,
+        username: liveState.username,
+        password: liveState.password,
+        scheme: cam._scheme,
+        port: cam._port,
+        channel,
+        timeout: 6,
+        insecure_tls: $("insecureTls").checked,
+      }),
+    });
+    if (!resp.ok) {
+      let msg = `HTTP ${resp.status}`;
+      try { const j = await resp.json(); if (j.error) msg = j.error; } catch { /* ignore */ }
+      if (resp.status === 401 || resp.status === 403) {
+        liveState.running = false;
+        $("liveStateText").textContent = `HTTP ${resp.status}`;
+        showLiveOverlay("Authentication failed", msg);
+        $("liveAuthBar").classList.remove("hidden");
+        return;
+      }
+      throw new Error(msg);
+    }
+
+    const blob = await resp.blob();
+    if (!liveState.running || liveState.paused) return;
+
+    const latency = Math.round(performance.now() - t0);
+    const nextUrl = URL.createObjectURL(blob);
+    const img = $("liveImg");
+    img.onload = () => {
+      if (liveState.objectUrl && liveState.objectUrl !== nextUrl) {
+        URL.revokeObjectURL(liveState.objectUrl);
+      }
+      liveState.objectUrl = nextUrl;
+      $("liveRes").textContent = `${img.naturalWidth}×${img.naturalHeight}`;
+    };
+    img.src = nextUrl;
+    img.classList.remove("hidden");
+    $("liveOverlayMsg").classList.add("hidden");
+    $("liveSaveBtn").disabled = false;
+
+    liveState.frames++;
+    const now = performance.now();
+    if (liveState.lastFrameAt > 0) {
+      const dt = (now - liveState.lastFrameAt) / 1000;
+      if (dt > 0) {
+        liveState.fpsSamples.push(1 / dt);
+        if (liveState.fpsSamples.length > 6) liveState.fpsSamples.shift();
+        const avg = liveState.fpsSamples.reduce((a, b) => a + b, 0) / liveState.fpsSamples.length;
+        $("liveActualFps").textContent = `${avg.toFixed(1)} fps`;
+      }
+    }
+    liveState.lastFrameAt = now;
+
+    $("liveStateText").textContent = "Live";
+    $("liveLatency").textContent = `${latency} ms`;
+    $("liveFrames").textContent = String(liveState.frames);
+
+    const delay = intervalMs === 0 ? 15 : Math.max(15, intervalMs - latency);
+    liveState.timer = setTimeout(fetchNextLiveFrame, delay);
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    $("liveStateText").textContent = "Retrying…";
+    if (liveState.frames === 0) {
+      showLiveOverlay("Could not load snapshot", err.message);
+    }
+    liveState.timer = setTimeout(fetchNextLiveFrame, 1500);
+  }
+}
+
+/* ---------------------------------------------------------- Batch Rename modal */
+let renameMode = "template";
+let renameList = [];
+
+function formatRenameTemplate(tpl, index, cam) {
+  const num = Number($("renStart").value || 1) + index;
+  const lastOctet = (cam.ip || "").split(".").pop() || "";
+  return String(tpl || "")
+    .replace(/\{nnn\}/gi, String(num).padStart(3, "0"))
+    .replace(/\{nn\}/gi, String(num).padStart(2, "0"))
+    .replace(/\{n\}/gi, String(num))
+    .replace(/\{old\}/gi, cam.name || "")
+    .replace(/\{ip_last\}/gi, lastOctet);
+}
+
+function openRenameModal() {
+  if (!selected.size) return;
+  const list = cameras.filter(c => selected.has(c.ip) && isActionable(c)).sort(ipSort);
+  if (!list.length) return;
+
+  renameList = list.map((c, idx) => ({
+    ip: c.ip,
+    oldName: c.name || "",
+    newName: formatRenameTemplate($("renTemplate").value, idx, c),
+    port: c.http_port || Number($("cameraPort").value) || 80,
+  }));
+  renameMode = "template";
+  $("renModeTpl").classList.add("active");
+  $("renModeCustom").classList.remove("active");
+  $("renTemplateBox").classList.remove("hidden");
+  $("renameFormStage").classList.remove("hidden");
+  $("renameResultStage").classList.add("hidden");
+  $("renameHeadline").textContent = `${list.length} ${list.length === 1 ? "camera" : "cameras"}`;
+  $("renUser").value = scanCreds.username || $("username").value || "";
+  $("renPass").value = "";
+  renderRenamePreview();
+  $("renameOverlay").classList.add("open");
+}
+
+function renderRenamePreview() {
+  const tpl = $("renTemplate").value;
+  if (renameMode === "template") {
+    renameList.forEach((item, idx) => {
+      item.newName = formatRenameTemplate(tpl, idx, { ip: item.ip, name: item.oldName });
+    });
+  }
+  $("renamePreviewTbody").innerHTML = renameList.map((item, idx) => {
+    const tooLong = item.newName.length > 32;
+    const cell = renameMode === "custom"
+      ? `<input type="text" class="ren-custom-inp" data-ren-idx="${idx}" value="${esc(item.newName)}" maxlength="64">`
+      : `<span class="mono">${esc(item.newName)}</span>`;
+    return `
+      <tr>
+        <td class="num">${idx + 1}</td>
+        <td>${esc(item.ip)}</td>
+        <td class="name">${esc(item.oldName || "—")}</td>
+        <td class="arrow">&rarr;</td>
+        <td>${cell}${tooLong ? '<div class="warn-len">Over 32 chars — some firmware truncates names &gt;32 chars.</div>' : ""}</td>
+      </tr>`;
+  }).join("");
+}
+
+async function applyBatchRename() {
+  const username = $("renUser").value;
+  const password = $("renPass").value;
+  const updateDevice = $("renDoDevice").checked;
+  const updateOsd = $("renDoOsd").checked;
+  const scheme = $("scheme").value;
+  const insecureTls = $("insecureTls").checked;
+
+  if (!username || !password) return alert("Enter the admin username and password.");
+  if (!updateDevice && !updateOsd) return alert("Select at least one name field to update.");
+  if (renameList.some(r => !r.newName.trim())) return alert("Every camera must have a non-empty new name.");
+
+  $("renameFormStage").classList.add("hidden");
+  $("renameResultStage").classList.remove("hidden");
+
+  const table = $("renameResultTable");
+  table.innerHTML = `
+    <thead><tr><th>IP address</th><th>Old name</th><th></th><th>New name</th><th>Result</th></tr></thead>
+    <tbody id="renameResultTbody"></tbody>`;
+  const tbody = $("renameResultTbody");
+  const total = renameList.length;
+
+  const box = $("renameProgress");
+  box.classList.remove("is-done", "is-error", "is-cancelled");
+  box.classList.add("is-running");
+  $("renameStage").textContent = `Renaming cameras (0/${total})`;
+  $("renamePct").textContent = "0%";
+  $("renameFill").style.width = "0%";
+
+  let okCnt = 0, partialCnt = 0, failCnt = 0;
+
+  for (let i = 0; i < total; i++) {
+    const item = renameList[i];
+    const newName = item.newName.trim();
+    $("renameStage").textContent = `Renaming cameras (${i + 1}/${total})`;
+    $("renameMsg").textContent = `Updating ${item.ip} → ${newName}…`;
+    const pct = Math.round((i / total) * 100);
+    $("renamePct").textContent = pct + "%";
+    $("renameFill").style.width = pct + "%";
+
+    let res;
+    try {
+      const resp = await fetch("/api/rename-camera", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ip: item.ip,
+          username,
+          password,
+          scheme,
+          port: item.port || Number($("cameraPort").value) || 80,
+          timeout: 6,
+          insecure_tls: insecureTls,
+          new_name: newName,
+          update_device_name: updateDevice,
+          update_osd_name: updateOsd,
+        }),
+      });
+      res = await resp.json();
+      if (!resp.ok) throw new Error(res.error || "Request failed");
+    } catch (err) {
+      res = { ip: item.ip, new_name: newName, status: "Failed", detail: err.message };
+    }
+
+    if (res.status === "Applied") okCnt++;
+    else if (res.status === "Partial") partialCnt++;
+    else failCnt++;
+
+    // Immediately update local inventory so renamed camera jumps into its new group!
+    if (res.status === "Applied" || res.status === "Partial") {
+      const camObj = cameras.find(c => c.ip === item.ip);
+      if (camObj) camObj.name = newName;
+    }
+
+    const stCls = res.status === "Applied" ? "result-ok" : res.status === "Partial" ? "result-warn" : "result-bad";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${esc(item.ip)}</td>
+      <td class="name">${esc(item.oldName || "—")}</td>
+      <td class="arrow">&rarr;</td>
+      <td>${esc(newName)}</td>
+      <td class="result">
+        <span class="${stCls}">${esc(res.status)}</span>
+        <div class="small" style="margin-top:2px">${esc(res.detail || "")}</div>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+
+  box.classList.remove("is-running");
+  box.classList.add(failCnt > 0 && okCnt === 0 ? "is-error" : "is-done");
+  $("renameStage").textContent = "Finished";
+  $("renamePct").textContent = "100%";
+  $("renameFill").style.width = "100%";
+  $("renameMsg").textContent = `${okCnt} renamed · ${partialCnt} partial · ${failCnt} failed.`;
+  render();
+}
+
+/* ---------------------------------------------------------- Conflict detection */
+function detectConflicts(list) {
+  const ipCounts = new Map();
+  const macToIps = new Map();
+  for (const c of list) {
+    if (c.ip) ipCounts.set(c.ip, (ipCounts.get(c.ip) || 0) + 1);
+    const m = normMac(c.mac);
+    if (m && m !== "000000000000" && m.length === 12) {
+      if (!macToIps.has(m)) macToIps.set(m, new Set());
+      macToIps.get(m).add(c.ip || "?");
+    }
+  }
+  const dupIps = [];
+  const dupIpSet = new Set();
+  for (const [ip, count] of ipCounts.entries()) {
+    if (count > 1) {
+      dupIps.push({ value: ip, count });
+      dupIpSet.add(ip);
+    }
+  }
+  const dupMacs = [];
+  const dupMacSet = new Set();
+  for (const [mac, ipSet] of macToIps.entries()) {
+    if (ipSet.size > 1) {
+      dupMacs.push({ value: mac, ips: Array.from(ipSet).sort() });
+      dupMacSet.add(mac);
+    }
+  }
+  return { dupIps, dupMacs, dupIpSet, dupMacSet };
+}
+
+/* ---------------------------------------------------------- PDF / Printable Handover Report */
+function openReportModal() {
+  const list = cameras.filter(isActionable);
+  if (!list.length) {
+    alert("No online cameras to report yet. Run Discover cameras first.");
+    return;
+  }
+  $("repProgress").classList.remove("visible", "is-running", "is-done", "is-error");
+  $("generateReportBtn").disabled = false;
+  $("reportOverlay").classList.add("open");
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function generateHandoverReport() {
+  const title = $("repSiteTitle").value.trim() || "Hikvision Camera Handover Report";
+  const preparedBy = $("repPreparedBy").value.trim();
+  const includeSnaps = $("repIncludeSnaps").checked;
+  const includeConflicts = $("repIncludeConflicts").checked;
+
+  const list = getEnrichedCameras()
+    .filter(isActionable)
+    .filter(c => c.cls.kind !== "hidden")
+    .sort(ipSort);
+
+  if (!list.length) {
+    alert("No online cameras to include in the report.");
+    return;
+  }
+
+  const creds = {
+    username: scanCreds.username || $("username").value || "",
+    password: scanCreds.password || $("password").value || "",
+  };
+  const snaps = new Map();
+
+  $("generateReportBtn").disabled = true;
+  if (includeSnaps && creds.username && creds.password) {
+    const box = $("repProgress");
+    box.classList.add("visible", "is-running");
+    box.classList.remove("is-done", "is-error");
+    $("repPct").textContent = "0%";
+    $("repFill").style.width = "0%";
+
+    let done = 0;
+    let idx = 0;
+    const total = list.length;
+    const scheme = $("scheme").value;
+    const workers = Array.from({ length: Math.min(4, total) }, async () => {
+      while (idx < total) {
+        const cam = list[idx++];
+        $("repStage").textContent = `Capturing snapshots (${done}/${total})`;
+        $("repMsg").textContent = `Fetching ${cam.name || cam.ip} (${cam.ip})…`;
+        try {
+          const resp = await fetch("/api/snapshot", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ip: cam.ip,
+              username: creds.username,
+              password: creds.password,
+              scheme,
+              port: cam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80),
+              channel: "102",
+              timeout: 4,
+              insecure_tls: $("insecureTls").checked,
+            }),
+          });
+          if (resp.ok) {
+            const b = await resp.blob();
+            snaps.set(cam.ip, await blobToDataUrl(b));
+          }
+        } catch { /* skip missing snapshot */ }
+        done++;
+        const pct = Math.round((done / total) * 100);
+        $("repPct").textContent = pct + "%";
+        $("repFill").style.width = pct + "%";
+      }
+    });
+    await Promise.all(workers);
+    box.classList.remove("is-running");
+    box.classList.add("is-done");
+    $("repStage").textContent = "Report ready";
+    $("repMsg").textContent = `Captured ${snaps.size} of ${total} snapshots.`;
+  }
+
+  // Group by classification
+  const groupMap = new Map();
+  for (const c of list) {
+    if (!groupMap.has(c.cls.key)) {
+      groupMap.set(c.cls.key, {
+        code: c.cls.code, label: c.cls.label, order: c.cls.order, items: [],
+      });
+    }
+    groupMap.get(c.cls.key).items.push(c);
+  }
+  const groups = Array.from(groupMap.values()).sort((a, b) => a.order - b.order || a.code.localeCompare(b.code));
+  const conflicts = detectConflicts(cameras.filter(c => c.status !== "Not Hikvision"));
+  const generatedAt = new Date().toLocaleString();
+
+  const summaryRows = groups.map(g =>
+    `<tr><td><b>${esc(g.code)}</b></td><td>${esc(g.label)}</td><td style="text-align:right">${g.items.length}</td></tr>`
+  ).join("");
+
+  const conflictHtml = includeConflicts
+    ? (conflicts.dupIps.length || conflicts.dupMacs.length
+      ? `<div class="conf"><strong>Conflicts detected:</strong> ${conflicts.dupIps.map(d => `DUP IP ${esc(d.value)} (&times;${d.count})`).join(", ")}${conflicts.dupIps.length && conflicts.dupMacs.length ? " · " : ""}${conflicts.dupMacs.map(d => `DUP MAC ${esc(displayMac(d.value))} (${d.ips.join(", ")})`).join(", ")}</div>`
+      : `<div class="okbox">No duplicate IP or MAC conflicts detected.</div>`)
+    : "";
+
+  const sectionsHtml = groups.map(g => {
+    const rows = g.items.map((c, i) => {
+      const ct = cameraType(c.model);
+      const snapCell = includeSnaps
+        ? `<td class="snap">${snaps.has(c.ip) ? `<img src="${snaps.get(c.ip)}" alt="">` : '<span class="muted">N/A</span>'}</td>`
+        : "";
+      return `<tr>
+        <td>${i + 1}</td>
+        ${snapCell}
+        <td><b>${esc(c.name || "Unnamed")}</b></td>
+        <td class="mono">${esc(c.ip)}</td>
+        <td class="mono">${esc(displayMac(c.mac))}</td>
+        <td>${ct ? esc(ct.label) : "Unknown"}</td>
+        <td class="mono">${esc(c.model || "")}</td>
+        <td class="mono">${esc(c.firmware || "")}</td>
+      </tr>`;
+    }).join("");
+    return `<section class="grp">
+      <h2><span class="badge">${esc(g.code)}</span> ${esc(g.label)} <span class="cnt">${g.items.length} camera${g.items.length === 1 ? "" : "s"}</span></h2>
+      <table>
+        <thead><tr><th>No</th>${includeSnaps ? "<th>Snapshot</th>" : ""}<th>Camera name</th><th>IP address</th><th>MAC address</th><th>Type</th><th>Model</th><th>Firmware</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </section>`;
+  }).join("");
+
+  const reportDoc = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>
+  body{font-family:system-ui,"Segoe UI",Arial,sans-serif;color:#14202b;margin:20px;font-size:11.5px;line-height:1.35}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #14202b;padding-bottom:10px;margin-bottom:14px}
+  h1{margin:0;font-size:22px;letter-spacing:.02em}
+  .meta{text-align:right;color:#58646e;font-size:11px}
+  .stats{display:flex;gap:12px;margin-bottom:14px}
+  .stat{flex:1;border:1px solid #14202b;padding:8px 10px}
+  .stat b{display:block;font-size:20px}
+  .stat span{color:#58646e;font-size:10.5px}
+  .conf{border:1px solid #b3362a;background:#fbecea;padding:7px 10px;margin-bottom:12px;font-size:11px}
+  .okbox{border:1px solid #2b7a4b;background:#eaf5ee;padding:7px 10px;margin-bottom:12px;font-size:11px;color:#1e5635}
+  .grp{margin-top:16px;page-break-inside:auto}
+  .grp h2{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px;border-bottom:1.5px solid #14202b;padding-bottom:4px;page-break-after:avoid}
+  .badge{background:#14202b;color:#fff;padding:2px 7px;font-size:11px;letter-spacing:.05em}
+  .cnt{margin-left:auto;color:#58646e;font-weight:400;font-size:11px}
+  table{width:100%;border-collapse:collapse;font-size:10.5px}
+  th,td{border:1px solid #c8cfd4;padding:4px 6px;text-align:left;vertical-align:middle}
+  th{background:#f0f3f5;color:#3f4b56;font-weight:600}
+  .mono{font-family:Consolas,monospace}
+  td.snap{width:106px;text-align:center;padding:3px}
+  td.snap img{width:100px;height:56px;object-fit:cover;display:block}
+  .muted{color:#8c969d}
+  .sum{max-width:420px;margin-bottom:12px}
+  .printbar{margin-bottom:12px;display:flex;gap:8px}
+  .printbar button{padding:7px 14px;background:#1b4f9c;color:#fff;border:0;font-weight:600;cursor:pointer;border-radius:2px}
+  @media print{.printbar{display:none}body{margin:10px}tr{page-break-inside:avoid}}
+</style></head><body>
+  <div class="printbar"><button onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()" style="background:#58646e">Close</button></div>
+  <div class="head">
+    <div><h1>${esc(title)}</h1><div>Generated by <b>Custom SADP v3.4</b> · Developed by ROBERA</div></div>
+    <div class="meta">${preparedBy ? `<div>Prepared by: <b>${esc(preparedBy)}</b></div>` : ""}<div>${esc(generatedAt)}</div></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>${list.length}</b><span>Online cameras</span></div>
+    <div class="stat"><b>${groups.length}</b><span>Floor / group sections</span></div>
+    <div class="stat"><b>${conflicts.dupIps.length + conflicts.dupMacs.length}</b><span>IP/MAC conflicts</span></div>
+  </div>
+  ${conflictHtml}
+  <table class="sum"><thead><tr><th>Code</th><th>Group / Floor</th><th style="text-align:right">Count</th></tr></thead><tbody>${summaryRows}</tbody></table>
+  ${sectionsHtml}
+  <script>setTimeout(()=>window.print(),350);<\/script>
+</body></html>`;
+
+  const w = window.open("", "_blank");
+  if (!w) {
+    alert("Popup blocked by browser. Allow popups for 127.0.0.1 to open the printable PDF report.");
+    $("generateReportBtn").disabled = false;
+    return;
+  }
+  w.document.open();
+  w.document.write(reportDoc);
+  w.document.close();
+  $("generateReportBtn").disabled = false;
+  closeModal("reportOverlay");
+}
+
+/* ---------------------------------------------------------- Settings & Updates modal */
+async function openSettingsModal() {
+  $("settingsMsgBox").classList.add("hidden");
+  $("updateStatusMsg").textContent = "";
+  try {
+    const resp = await fetch("/api/settings");
+    const d = await resp.json();
+    if (d.ok) {
+      $("setStartWithWin").checked = Boolean(d.start_with_windows);
+      $("setStartWithWin").disabled = !d.startup_supported;
+      $("setUpdateUrl").value = d.update_check_url || "";
+    }
+  } catch { /* ignore */ }
+  $("settingsOverlay").classList.add("open");
+}
+
+async function saveAppSettings() {
+  const msg = $("settingsMsgBox");
+  msg.classList.add("hidden");
+  try {
+    const resp = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        start_with_windows: $("setStartWithWin").checked,
+        update_check_url: $("setUpdateUrl").value.trim(),
+      }),
+    });
+    const d = await resp.json();
+    if (!resp.ok || !d.ok) throw new Error(d.error || "Failed to save settings.");
+    msg.className = "notice";
+    msg.style.borderLeftColor = "var(--ok)";
+    msg.innerHTML = `<strong style="color:var(--ok)">Saved.</strong> ${esc(d.message || "Settings updated.")}`;
+    msg.classList.remove("hidden");
+  } catch (err) {
+    msg.className = "notice danger";
+    msg.style.borderLeftColor = "";
+    msg.innerHTML = `<strong>Error:</strong> ${esc(err.message)}`;
+    msg.classList.remove("hidden");
+  }
+}
+
+async function checkForUpdates() {
+  const st = $("updateStatusMsg");
+  st.textContent = "Checking…";
+  st.style.color = "var(--steel)";
+  try {
+    const resp = await fetch("/api/check-update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: $("setUpdateUrl").value.trim() }),
+    });
+    const d = await resp.json();
+    if (!d.ok) {
+      st.textContent = d.error || "Check failed.";
+      st.style.color = "var(--bad)";
+      return;
+    }
+    if (d.update_available) {
+      st.innerHTML = `${esc(d.message)}${d.download_url ? ` <a href="${esc(d.download_url)}" target="_blank" rel="noopener">Download</a>` : ""}`;
+      st.style.color = "var(--blue)";
+    } else {
+      st.textContent = d.message;
+      st.style.color = d.configured ? "var(--ok)" : "var(--steel)";
+    }
+  } catch (err) {
+    st.textContent = "Check failed: " + err.message;
+    st.style.color = "var(--bad)";
+  }
+}
+
+/* ---------------------------------------------------------- One-click Activation modal */
+let actTargetCam = null;
+
+function checkActPwRules() {
+  const pw = $("actPass").value;
+  const cf = $("actPassConfirm").value;
+  const lenOk = pw.length >= 8 && pw.length <= 16;
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(re => re.test(pw)).length;
+  const mixOk = classes >= 2;
+  const matchOk = pw.length > 0 && pw === cf;
+  $("pwRuleLen").classList.toggle("ok", lenOk);
+  $("pwRuleMix").classList.toggle("ok", mixOk);
+  $("pwRuleMatch").classList.toggle("ok", matchOk);
+  return lenOk && mixOk && matchOk;
+}
+
+function openActivateModal(ip) {
+  const cam = cameras.find(c => c.ip === ip);
+  if (!cam) return;
+  actTargetCam = cam;
+  $("actDeviceInfo").textContent = `${cam.ip} · ${cam.model || "Hikvision"} · ${displayMac(cam.mac) || ""}`;
+  $("actPass").value = "";
+  $("actPassConfirm").value = "";
+  $("actResultBox").classList.add("hidden");
+  $("doActivateBtn").disabled = false;
+  $("doActivateBtn").textContent = "Activate camera";
+  checkActPwRules();
+  $("activateOverlay").classList.add("open");
+  $("actPass").focus();
+}
+
+async function doActivateCamera() {
+  if (!actTargetCam) return;
+  if (!checkActPwRules()) {
+    alert("Password must be 8–16 characters, include at least 2 character types, and match confirmation.");
+    return;
+  }
+  const password = $("actPass").value;
+  const scheme = $("scheme").value;
+  const port = actTargetCam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80);
+
+  $("doActivateBtn").disabled = true;
+  $("doActivateBtn").textContent = "Activating…";
+  const box = $("actResultBox");
+  box.classList.add("hidden");
+
+  try {
+    const resp = await fetch("/api/activate-camera", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ip: actTargetCam.ip,
+        password,
+        scheme,
+        port,
+        timeout: 6,
+        insecure_tls: $("insecureTls").checked,
+      }),
+    });
+    const res = await resp.json();
+    if (!resp.ok) throw new Error(res.error || "Activation failed");
+
+    if (res.status === "Activated") {
+      actTargetCam.activated = true;
+      actTargetCam.status = "SADP · Activated";
+      actTargetCam.error = "";
+      if (!scanCreds.password) scanCreds = { username: "admin", password };
+      if (!$("username").value) $("username").value = "admin";
+      box.className = "notice";
+      box.style.borderLeftColor = "var(--ok)";
+      box.innerHTML = `<strong style="color:var(--ok)">Activated!</strong> ${esc(res.detail)}`;
+      render();
+    } else {
+      box.className = "notice danger";
+      box.style.borderLeftColor = "";
+      box.innerHTML = `<strong>Activation failed:</strong> ${esc(res.detail)}`;
+    }
+    box.classList.remove("hidden");
+  } catch (err) {
+    box.className = "notice danger";
+    box.style.borderLeftColor = "";
+    box.innerHTML = `<strong>Error:</strong> ${esc(err.message)}`;
+    box.classList.remove("hidden");
+  } finally {
+    $("doActivateBtn").disabled = false;
+    $("doActivateBtn").textContent = "Activate camera";
+  }
+}
+
+/* ---------------------------------------------------------- NVR / Channel Health modal */
+let healthCam = null;
+
+function formatUptime(sec) {
+  if (sec === null || sec === undefined || !Number.isFinite(sec)) return "—";
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function openHealthModal(ip) {
+  const cam = cameras.find(c => c.ip === ip);
+  if (!cam) return;
+  healthCam = cam;
+  $("healthTitle").textContent = `${cam.name || cam.model || "Device"} — Health`;
+  const scheme = $("scheme").value;
+  const port = cam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80);
+  $("healthSubtitle").textContent = `${cam.ip}:${port} · ${displayMac(cam.mac) || ""}`;
+  $("healthUser").value = scanCreds.username || $("username").value || "";
+  $("healthPass").value = scanCreds.password || $("password").value || "";
+  $("healthAuthBar").classList.add("hidden");
+  $("healthContent").classList.add("hidden");
+  $("healthOverlay").classList.add("open");
+
+  if (!$("healthUser").value || !$("healthPass").value) {
+    $("healthLoading").classList.add("hidden");
+    $("healthAuthBar").classList.remove("hidden");
+    $("healthUser").focus();
+    return;
+  }
+  loadDeviceHealth();
+}
+
+async function loadDeviceHealth() {
+  if (!healthCam) return;
+  const username = $("healthUser").value;
+  const password = $("healthPass").value;
+  const scheme = $("scheme").value;
+  const port = healthCam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80);
+  if (!username || !password) {
+    $("healthAuthBar").classList.remove("hidden");
+    return;
+  }
+
+  $("healthAuthBar").classList.add("hidden");
+  $("healthContent").classList.add("hidden");
+  $("healthLoading").textContent = "Loading storage & channel status via ISAPI…";
+  $("healthLoading").classList.remove("hidden");
+
+  try {
+    const resp = await fetch("/api/device-health", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ip: healthCam.ip,
+        username,
+        password,
+        scheme,
+        port,
+        timeout: 6,
+        insecure_tls: $("insecureTls").checked,
+      }),
+    });
+    const data = await resp.json();
+    if (resp.status === 401) {
+      $("healthLoading").classList.add("hidden");
+      $("healthAuthBar").classList.remove("hidden");
+      alert(data.error || "Authentication failed (HTTP 401).");
+      return;
+    }
+    if (!resp.ok || !data.ok) throw new Error(data.error || "Failed to load device health.");
+
+    const info = data.info || {};
+    const sys = data.system || {};
+    $("healthMeta").innerHTML = `
+      <div class="health-stat"><span>Model</span><b>${esc(info.model || healthCam.model || "—")}</b></div>
+      <div class="health-stat"><span>Firmware</span><b>${esc(info.firmware || healthCam.firmware || "—")}</b></div>
+      <div class="health-stat"><span>Uptime</span><b>${esc(formatUptime(sys.uptime_s))}</b></div>
+      <div class="health-stat"><span>CPU</span><b>${sys.cpu_pct ? esc(sys.cpu_pct + "%") : "—"}</b></div>
+      <div class="health-stat"><span>HDDs</span><b>${data.hdds ? data.hdds.length : 0}</b></div>
+      <div class="health-stat"><span>Channels</span><b>${data.channels ? data.channels.length : 0}</b></div>`;
+
+    const hdds = data.hdds || [];
+    if (!hdds.length) {
+      $("healthHddWrap").innerHTML = `<div class="small" style="margin-top:6px">${esc(data.hdd_note || "No HDD/SD storage reported by this device.")}</div>`;
+    } else {
+      $("healthHddWrap").innerHTML = `
+        <div class="tablewrap">
+          <table class="preview-table" style="margin-bottom:0">
+            <thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Used / Total</th><th style="width:140px">Usage</th><th>Type</th></tr></thead>
+            <tbody>
+              ${hdds.map(h => {
+                const capGb = h.capacity_mb ? (h.capacity_mb / 1024).toFixed(1) : "—";
+                const usedGb = h.capacity_mb ? (h.used_mb / 1024).toFixed(1) : "—";
+                const pct = h.capacity_mb ? Math.min(100, Math.round((h.used_mb / h.capacity_mb) * 100)) : 0;
+                const barCls = pct >= 95 ? "full" : pct >= 80 ? "high" : "";
+                const stOk = String(h.status).toLowerCase() === "ok" || String(h.status).toLowerCase() === "normal";
+                return `
+                  <tr>
+                    <td>${esc(h.id)}</td>
+                    <td class="name">${esc(h.name)}</td>
+                    <td><span class="${stOk ? "result-ok" : "result-warn"}">${esc(h.status)}</span></td>
+                    <td>${usedGb} / ${capGb} GB (${pct}%)</td>
+                    <td><div class="hdd-bar"><i class="${barCls}" style="width:${pct}%"></i></div></td>
+                    <td>${esc(h.type || h.property || "—")}</td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    const chs = data.channels || [];
+    const trs = data.tracks || [];
+    if (!chs.length && !trs.length) {
+      $("healthChWrap").innerHTML = `<div class="small" style="margin-top:6px">No proxy input channels reported (normal for standalone IP cameras).</div>`;
+    } else if (chs.length) {
+      $("healthChWrap").innerHTML = `
+        <div class="tablewrap">
+          <table class="preview-table" style="margin-bottom:0">
+            <thead><tr><th>Ch</th><th>Name</th><th>IP address</th><th>Status</th><th>Recording</th></tr></thead>
+            <tbody>
+              ${chs.map(ch => `
+                <tr>
+                  <td>${esc(ch.id)}</td>
+                  <td class="name">${esc(ch.name || "—")}</td>
+                  <td>${esc(ch.ip || "—")}</td>
+                  <td><span class="${ch.online ? "result-ok" : "result-bad"}">${ch.online ? "Online" : "Offline"}</span></td>
+                  <td>${ch.recording === true ? '<span class="result-ok">Enabled</span>' : ch.recording === false ? '<span class="result-warn">Disabled</span>' : '<span class="muted">—</span>'}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    } else {
+      $("healthChWrap").innerHTML = `
+        <div class="tablewrap">
+          <table class="preview-table" style="margin-bottom:0">
+            <thead><tr><th>Track</th><th>Channel</th><th>Recording</th><th>Mode</th></tr></thead>
+            <tbody>
+              ${trs.map(tr => `
+                <tr>
+                  <td>${esc(tr.id)}</td>
+                  <td>${esc(tr.channel || "—")}</td>
+                  <td>${tr.enabled === true ? '<span class="result-ok">Enabled</span>' : tr.enabled === false ? '<span class="result-warn">Disabled</span>' : '<span class="muted">—</span>'}</td>
+                  <td>${esc(tr.mode || "—")}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    $("healthLoading").classList.add("hidden");
+    $("healthContent").classList.remove("hidden");
+  } catch (err) {
+    $("healthLoading").textContent = "Error: " + err.message;
+  }
+}
+
+/* ---------------------------------------------------------- Time / NTP sync modal */
+let timeMode = "pc";
+let timeClockTimer = null;
+
+function updatePcClockPreview() {
+  const el = $("timePcNow");
+  if (el) el.textContent = new Date().toLocaleString();
+}
+
+function openTimeModal() {
+  const list = cameras.filter(c => selected.has(c.ip) && isActionable(c)).sort(ipSort);
+  if (!list.length) return;
+  timeMode = "pc";
+  $("timeModePc").classList.add("active");
+  $("timeModeNtp").classList.remove("active");
+  $("timePcBox").classList.remove("hidden");
+  $("timeNtpBox").classList.add("hidden");
+  $("timeFormStage").classList.remove("hidden");
+  $("timeResultStage").classList.add("hidden");
+  $("timeHeadline").textContent = `${list.length} ${list.length === 1 ? "camera" : "cameras"}`;
+  $("timeSelList").innerHTML = list.map(c =>
+    `<div>${esc(c.ip)} — ${esc(c.name || "Unnamed device")}</div>`
+  ).join("");
+  $("timeUser").value = scanCreds.username || $("username").value || "";
+  $("timePass").value = "";
+  updatePcClockPreview();
+  if (timeClockTimer) clearInterval(timeClockTimer);
+  timeClockTimer = setInterval(updatePcClockPreview, 1000);
+  $("timeOverlay").classList.add("open");
+}
+
+async function runTimeAction(action) {
+  const list = cameras.filter(c => selected.has(c.ip) && isActionable(c)).sort(ipSort);
+  const username = $("timeUser").value;
+  const password = $("timePass").value;
+  const scheme = $("scheme").value;
+  const insecureTls = $("insecureTls").checked;
+  const ntpServer = $("ntpServer").value.trim();
+  const ntpPort = Number($("ntpPort").value) || 123;
+  const ntpInterval = Number($("ntpInterval").value) || 1440;
+
+  if (!username || !password) return alert("Enter the admin username and password.");
+  if (action === "sync" && timeMode === "ntp" && !ntpServer) {
+    return alert("Enter an NTP server IP or hostname.");
+  }
+
+  $("timeFormStage").classList.add("hidden");
+  $("timeResultStage").classList.remove("hidden");
+
+  const table = $("timeResultTable");
+  table.innerHTML = `<thead><tr><th>Camera</th><th>IP address</th><th>Result</th></tr></thead><tbody id="timeResultTbody"></tbody>`;
+  const tbody = $("timeResultTbody");
+  const total = list.length;
+
+  const box = $("timeProgress");
+  box.classList.remove("is-done", "is-error", "is-cancelled");
+  box.classList.add("is-running");
+  $("timePct").textContent = "0%";
+  $("timeFill").style.width = "0%";
+
+  let okCnt = 0, warnCnt = 0, failCnt = 0;
+  for (let i = 0; i < total; i++) {
+    const cam = list[i];
+    $("timeStage").textContent = action === "check"
+      ? `Checking clocks (${i + 1}/${total})`
+      : `Syncing time (${i + 1}/${total})`;
+    $("timeMsg").textContent = `${action === "check" ? "Reading" : "Updating"} ${cam.name || cam.ip} (${cam.ip})…`;
+    const pct = Math.round((i / total) * 100);
+    $("timePct").textContent = pct + "%";
+    $("timeFill").style.width = pct + "%";
+
+    let res;
+    try {
+      const resp = await fetch("/api/time-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ip: cam.ip,
+          username,
+          password,
+          scheme,
+          port: cam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80),
+          timeout: 6,
+          insecure_tls: insecureTls,
+          action,
+          mode: timeMode,
+          ntp_server: ntpServer,
+          ntp_port: ntpPort,
+          ntp_interval: ntpInterval,
+        }),
+      });
+      res = await resp.json();
+      if (!resp.ok) throw new Error(res.error || "Request failed");
+    } catch (err) {
+      res = { ip: cam.ip, status: "Failed", detail: err.message };
+    }
+
+    if (res.status === "Applied" || res.status === "OK") okCnt++;
+    else if (res.status === "Partial") warnCnt++;
+    else failCnt++;
+
+    const stCls = (res.status === "Applied" || res.status === "OK") ? "result-ok" : res.status === "Partial" ? "result-warn" : "result-bad";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="name">${esc(cam.name || "—")}</td>
+      <td>${esc(cam.ip)}</td>
+      <td class="result">
+        <span class="${stCls}">${esc(res.status)}</span>
+        <div class="small" style="margin-top:2px">${esc(res.detail || "")}</div>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+
+  box.classList.remove("is-running");
+  box.classList.add(failCnt > 0 && okCnt === 0 ? "is-error" : "is-done");
+  $("timeStage").textContent = "Finished";
+  $("timePct").textContent = "100%";
+  $("timeFill").style.width = "100%";
+  $("timeMsg").textContent = `${okCnt} ok · ${warnCnt} partial · ${failCnt} failed.`;
+}
+
+/* ---------------------------------------------------------- Batch Reboot modal */
+function openRebootModal() {
+  const list = cameras.filter(c => selected.has(c.ip) && isActionable(c)).sort(ipSort);
+  if (!list.length) return;
+  $("rebootFormStage").classList.remove("hidden");
+  $("rebootResultStage").classList.add("hidden");
+  $("rebootHeadline").textContent = `${list.length} ${list.length === 1 ? "camera" : "cameras"}`;
+  $("rebootSelList").innerHTML = list.map(c =>
+    `<div>${esc(c.ip)} — ${esc(c.name || "Unnamed device")}</div>`
+  ).join("");
+  $("rebootUser").value = scanCreds.username || $("username").value || "";
+  $("rebootPass").value = "";
+  $("rebootOverlay").classList.add("open");
+}
+
+async function applyBatchReboot() {
+  const list = cameras.filter(c => selected.has(c.ip) && isActionable(c)).sort(ipSort);
+  const username = $("rebootUser").value;
+  const password = $("rebootPass").value;
+  const scheme = $("scheme").value;
+  const insecureTls = $("insecureTls").checked;
+
+  if (!username || !password) return alert("Enter the admin username and password.");
+  if (!confirm(`Reboot ${list.length} selected camera${list.length === 1 ? "" : "s"} now?`)) return;
+
+  $("rebootFormStage").classList.add("hidden");
+  $("rebootResultStage").classList.remove("hidden");
+
+  const table = $("rebootResultTable");
+  table.innerHTML = `<thead><tr><th>Camera</th><th>IP address</th><th>Result</th></tr></thead><tbody id="rebootResultTbody"></tbody>`;
+  const tbody = $("rebootResultTbody");
+  const total = list.length;
+
+  const box = $("rebootProgress");
+  box.classList.remove("is-done", "is-error", "is-cancelled");
+  box.classList.add("is-running");
+  $("rebootPct").textContent = "0%";
+  $("rebootFill").style.width = "0%";
+
+  let okCnt = 0, failCnt = 0;
+  for (let i = 0; i < total; i++) {
+    const cam = list[i];
+    $("rebootStage").textContent = `Rebooting (${i + 1}/${total})`;
+    $("rebootMsg").textContent = `Sending reboot to ${cam.name || cam.ip} (${cam.ip})…`;
+    const pct = Math.round((i / total) * 100);
+    $("rebootPct").textContent = pct + "%";
+    $("rebootFill").style.width = pct + "%";
+
+    let res;
+    try {
+      const resp = await fetch("/api/reboot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ip: cam.ip,
+          username,
+          password,
+          scheme,
+          port: cam.http_port || Number($("cameraPort").value) || (scheme === "https" ? 443 : 80),
+          timeout: 6,
+          insecure_tls: insecureTls,
+        }),
+      });
+      res = await resp.json();
+      if (!resp.ok) throw new Error(res.error || "Request failed");
+    } catch (err) {
+      res = { ip: cam.ip, status: "Failed", detail: err.message };
+    }
+
+    if (res.status === "Rebooting") okCnt++;
+    else failCnt++;
+
+    const stCls = res.status === "Rebooting" ? "result-ok" : "result-bad";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="name">${esc(cam.name || "—")}</td>
+      <td>${esc(cam.ip)}</td>
+      <td class="result">
+        <span class="${stCls}">${esc(res.status)}</span>
+        <div class="small" style="margin-top:2px">${esc(res.detail || "")}</div>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+
+  box.classList.remove("is-running");
+  box.classList.add(failCnt > 0 && okCnt === 0 ? "is-error" : "is-done");
+  $("rebootStage").textContent = "Finished";
+  $("rebootPct").textContent = "100%";
+  $("rebootFill").style.width = "100%";
+  $("rebootMsg").textContent = `${okCnt} rebooting · ${failCnt} failed.`;
+}
+
+function closeModal(id) {
+  if (id === "liveOverlay") {
+    stopLiveStream();
+    if (gridState.running && gridState.suspendedByLive) {
+      gridState.suspendedByLive = false;
+      if (!gridState.paused) runGridRound(false);
+    }
+  } else if (id === "gridOverlay") {
+    stopGridView();
+  } else if (id === "timeOverlay" && timeClockTimer) {
+    clearInterval(timeClockTimer);
+    timeClockTimer = null;
+  }
+  $(id).classList.remove("open");
+}
+
+/* ---------------------------------------------------------- wire events */
+$("scanBtn").addEventListener("click", scan);
+$("sadpBtn").addEventListener("click", sadpDiscover);
+$("cancelBtn").addEventListener("click", cancelScan);
+$("exportBtn").addEventListener("click", exportCSV);
+$("openGridBtn").addEventListener("click", () => openGridView());
+$("openReportBtn").addEventListener("click", openReportModal);
+$("openSettingsBtn").addEventListener("click", openSettingsModal);
+$("modifyBtn").addEventListener("click", openNetPanel);
+$("renameBtn").addEventListener("click", openRenameModal);
+$("timeBtn").addEventListener("click", openTimeModal);
+$("rebootBtn").addEventListener("click", openRebootModal);
+$("openClassifyBtn").addEventListener("click", openClassifyModal);
+$("filter").addEventListener("input", render);
+$("network").addEventListener("input", updateHostEstimate);
+$("cameraPort").addEventListener("input", () => { portCustomized = true; });
+$("scheme").addEventListener("change", () => {
+  const s = $("scheme").value;
+  if (!portCustomized) $("cameraPort").value = s === "https" ? "443" : "80";
+  $("tlsRow").classList.toggle("hidden", s !== "https");
+});
+$("passToggle").addEventListener("click", () => {
+  const inp = $("password");
+  const isPw = inp.type === "password";
+  inp.type = isPw ? "text" : "password";
+  $("passToggle").textContent = isPw ? "Hide" : "Show";
+});
+
+// Enter key in sidebar inputs triggers scan
+["username", "password", "cameraPort", "probeTimeout", "timeout"].forEach(id => {
+  $(id).addEventListener("keydown", e => {
+    if (e.key === "Enter" && !$("scanBtn").disabled) scan();
+  });
+});
+
+// Delegated click/change handlers (no broken inline JSON.stringify!)
+$("rows").addEventListener("change", e => {
+  if (e.target.classList.contains("row-chk")) {
+    const ip = e.target.dataset.ip;
+    if (e.target.checked) selected.add(ip);
+    else selected.delete(ip);
+    render();
+  } else if (e.target.classList.contains("grp-chk")) {
+    const ips = (e.target.dataset.groupIps || "").split(",").filter(Boolean);
+    ips.forEach(ip => e.target.checked ? selected.add(ip) : selected.delete(ip));
+    render();
+  }
+});
+
+$("groupChips").addEventListener("click", e => {
+  const btn = e.target.closest("[data-group-chip]");
+  if (!btn) return;
+  activeGroupFilter = btn.dataset.groupChip;
+  render();
+});
+
+$("localSubnets").addEventListener("click", e => {
+  const btn = e.target.closest("[data-subnet]");
+  if (!btn) return;
+  const cidr = btn.dataset.subnet;
+  const cur = $("network").value.trim();
+  const list = cur ? cur.split(/[,\s;]+/).filter(Boolean) : [];
+  if (!list.includes(cidr)) {
+    list.push(cidr);
+    $("network").value = list.join(", ");
+    updateHostEstimate();
+  }
+});
+
+// Network modal events
+$("startIp").addEventListener("input", guessGateway);
+$("useScanPassBtn").addEventListener("click", () => {
+  if (!scanCreds.password) alert("No scan password stored yet.");
+  else $("adminPass").value = scanCreds.password;
+});
+$("previewNetBtn").addEventListener("click", previewNetChanges);
+$("backToFormBtn").addEventListener("click", () => {
+  $("previewStage").classList.add("hidden");
+  $("formStage").classList.remove("hidden");
+});
+$("applyBtn").addEventListener("click", applyNetChanges);
+
+// Classification modal events
+["clsPattern", "clsAnchor", "clsRegex", "clsAutoGroup", "clsAutoTemplate", "clsUnmatchedAction", "clsUnmatchedLabel"].forEach(id => {
+  $(id).addEventListener("input", updateClassifyPreview);
+  $(id).addEventListener("change", updateClassifyPreview);
+});
+
+$("classifyOverlay").addEventListener("click", e => {
+  const presetBtn = e.target.closest("[data-preset]");
+  if (presetBtn) {
+    $("clsRegex").checked = false;
+    $("clsPattern").value = presetBtn.dataset.preset;
+    $("clsAnchor").value = "start";
+    updateClassifyPreview();
+  }
+});
+
+$("rulesTbody").addEventListener("input", e => {
+  const tr = e.target.closest("tr[data-rule-idx]");
+  if (!tr) return;
+  const idx = Number(tr.dataset.ruleIdx);
+  const r = draftConfig.rules[idx];
+  if (!r) return;
+  if (e.target.classList.contains("r-match")) r.match = e.target.value;
+  if (e.target.classList.contains("r-badge")) r.badge = e.target.value;
+  if (e.target.classList.contains("r-label")) r.label = e.target.value;
+  updateClassifyPreview();
+});
+
+$("rulesTbody").addEventListener("change", e => {
+  const tr = e.target.closest("tr[data-rule-idx]");
+  if (!tr || !e.target.classList.contains("r-enabled")) return;
+  const idx = Number(tr.dataset.ruleIdx);
+  if (draftConfig.rules[idx]) {
+    draftConfig.rules[idx].enabled = e.target.checked;
+    updateClassifyPreview();
+  }
+});
+
+$("rulesTbody").addEventListener("click", e => {
+  const btn = e.target.closest("[data-rule-op]");
+  if (!btn) return;
+  const tr = btn.closest("tr[data-rule-idx]");
+  const idx = Number(tr.dataset.ruleIdx);
+  const op = btn.dataset.ruleOp;
+  if (op === "del") {
+    draftConfig.rules.splice(idx, 1);
+  } else if (op === "up" && idx > 0) {
+    [draftConfig.rules[idx - 1], draftConfig.rules[idx]] = [draftConfig.rules[idx], draftConfig.rules[idx - 1]];
+  } else if (op === "down" && idx < draftConfig.rules.length - 1) {
+    [draftConfig.rules[idx], draftConfig.rules[idx + 1]] = [draftConfig.rules[idx + 1], draftConfig.rules[idx]];
+  }
+  renderRulesTable();
+  updateClassifyPreview();
+});
+
+$("addRuleBtn").addEventListener("click", () => {
+  draftConfig.rules.push({ enabled: true, match: "", badge: "", label: "" });
+  renderRulesTable();
+  const rows = $("rulesTbody").querySelectorAll("input.r-match");
+  if (rows.length) rows[rows.length - 1].focus();
+});
+
+$("enableAllRulesBtn").addEventListener("click", () => {
+  draftConfig.rules.forEach(r => { r.enabled = true; });
+  renderRulesTable();
+  updateClassifyPreview();
+});
+
+$("disableAllRulesBtn").addEventListener("click", () => {
+  draftConfig.rules.forEach(r => { r.enabled = false; });
+  renderRulesTable();
+  updateClassifyPreview();
+});
+
+$("detectRulesBtn").addEventListener("click", suggestRulesFromScan);
+$("resetRulesBtn").addEventListener("click", () => {
+  draftConfig = cloneConfig(DEFAULT_CONFIG);
+  $("clsPattern").value = draftConfig.pattern;
+  $("clsAnchor").value = draftConfig.anchor;
+  $("clsRegex").checked = draftConfig.isRegex;
+  $("clsAutoGroup").checked = draftConfig.autoGroup;
+  $("clsAutoTemplate").value = draftConfig.autoTemplate;
+  $("clsUnmatchedAction").value = draftConfig.unmatchedAction;
+  $("clsUnmatchedLabel").value = draftConfig.unmatchedLabel;
+  $("suggestNote").classList.add("hidden");
+  renderRulesTable();
+  updateClassifyPreview();
+});
+$("saveRulesBtn").addEventListener("click", saveClassifyRules);
+
+$("rows").addEventListener("click", e => {
+  const liveBtn = e.target.closest("[data-live-ip]");
+  if (liveBtn) {
+    openLiveView(liveBtn.dataset.liveIp);
+    return;
+  }
+  const healthBtn = e.target.closest("[data-health-ip]");
+  if (healthBtn) {
+    openHealthModal(healthBtn.dataset.healthIp);
+    return;
+  }
+  const actBtn = e.target.closest("[data-activate-ip]");
+  if (actBtn) {
+    openActivateModal(actBtn.dataset.activateIp);
+    return;
+  }
+  const gridBtn = e.target.closest("[data-grid-ips]");
+  if (gridBtn) {
+    const ips = new Set((gridBtn.dataset.gridIps || "").split(",").filter(Boolean));
+    const list = cameras.filter(c => ips.has(c.ip) && isActionable(c)).sort(ipSort);
+    openGridView(list, `Grid view · ${gridBtn.dataset.gridTitle || "Group"}`);
+  }
+});
+
+// Activation modal events
+$("actPass").addEventListener("input", checkActPwRules);
+$("actPassConfirm").addEventListener("input", checkActPwRules);
+$("doActivateBtn").addEventListener("click", doActivateCamera);
+
+// Health modal events
+$("healthRetryBtn").addEventListener("click", loadDeviceHealth);
+$("healthRefreshBtn").addEventListener("click", loadDeviceHealth);
+
+// Report modal & conflict chips
+$("generateReportBtn").addEventListener("click", generateHandoverReport);
+$("conflictBanner").addEventListener("click", e => {
+  const btn = e.target.closest("[data-conflict-filter]");
+  if (!btn) return;
+  $("filter").value = btn.dataset.conflictFilter;
+  activeGroupFilter = "ALL";
+  render();
+});
+
+// Settings modal events
+$("saveSettingsBtn").addEventListener("click", saveAppSettings);
+$("checkUpdateBtn").addEventListener("click", checkForUpdates);
+
+// Camera Grid View modal events
+$("gridCols").addEventListener("change", applyGridCols);
+$("gridChannel").addEventListener("change", () => {
+  if (gridState.running && !gridState.paused) runGridRound(true);
+});
+$("gridInterval").addEventListener("change", () => {
+  if (!gridState.running) return;
+  if (gridState.timer) { clearTimeout(gridState.timer); gridState.timer = null; }
+  const v = Number($("gridInterval").value);
+  if (v === 0) $("gridStatusText").textContent = "Manual mode";
+  else if (!gridState.paused) runGridRound(false);
+});
+$("gridPauseBtn").addEventListener("click", () => {
+  gridState.paused = !gridState.paused;
+  $("gridPauseBtn").textContent = gridState.paused ? "Resume" : "Pause";
+  if (gridState.paused) {
+    gridState.roundId++;
+    if (gridState.timer) { clearTimeout(gridState.timer); gridState.timer = null; }
+    for (const c of gridState.inFlight) { try { c.abort(); } catch { /* ignore */ } }
+    gridState.inFlight.clear();
+    $("gridStatusText").textContent = "Paused";
+  } else {
+    runGridRound(false);
+  }
+});
+$("gridRefreshBtn").addEventListener("click", () => {
+  if (gridState.running) runGridRound(true);
+});
+$("gridPrevBtn").addEventListener("click", () => {
+  if (gridState.page > 0) {
+    gridState.page--;
+    gridState.roundId++;
+    if (gridState.timer) { clearTimeout(gridState.timer); gridState.timer = null; }
+    renderGridPage();
+    if (!gridState.paused) runGridRound(false);
+  }
+});
+$("gridNextBtn").addEventListener("click", () => {
+  const totalPages = Math.max(1, Math.ceil(gridState.cams.length / GRID_PAGE_SIZE));
+  if (gridState.page < totalPages - 1) {
+    gridState.page++;
+    gridState.roundId++;
+    if (gridState.timer) { clearTimeout(gridState.timer); gridState.timer = null; }
+    renderGridPage();
+    if (!gridState.paused) runGridRound(false);
+  }
+});
+$("camGrid").addEventListener("click", e => {
+  const tile = e.target.closest("[data-grid-open-ip]");
+  if (!tile) return;
+  if (gridState.running) {
+    gridState.suspendedByLive = true;
+    gridState.roundId++;
+    if (gridState.timer) { clearTimeout(gridState.timer); gridState.timer = null; }
+    for (const c of gridState.inFlight) { try { c.abort(); } catch { /* ignore */ } }
+    gridState.inFlight.clear();
+    $("gridStatusText").textContent = "Paused (Live View open)";
+  }
+  openLiveView(tile.dataset.gridOpenIp);
+});
+
+// Live View modal events
+$("liveChannel").addEventListener("change", () => {
+  if (liveState.running && !liveState.paused) {
+    clearTimeout(liveState.timer);
+    if (liveState.abort) liveState.abort.abort();
+    fetchNextLiveFrame();
+  }
+});
+$("liveFps").addEventListener("change", () => {
+  if (liveState.running && !liveState.paused) {
+    clearTimeout(liveState.timer);
+    if (liveState.abort) liveState.abort.abort();
+    fetchNextLiveFrame();
+  }
+});
+$("livePauseBtn").addEventListener("click", () => {
+  liveState.paused = !liveState.paused;
+  $("livePauseBtn").textContent = liveState.paused ? "Resume" : "Pause";
+  if (liveState.paused) {
+    clearTimeout(liveState.timer);
+    if (liveState.abort) liveState.abort.abort();
+    $("liveStateText").textContent = "Paused";
+  } else {
+    liveState.running = true;
+    liveState.lastFrameAt = 0;
+    $("liveStateText").textContent = "Live";
+    fetchNextLiveFrame();
+  }
+});
+$("liveSaveBtn").addEventListener("click", () => {
+  if (!liveState.objectUrl || !liveState.cam) return;
+  const a = document.createElement("a");
+  a.href = liveState.objectUrl;
+  const safeName = (liveState.cam.name || liveState.cam.ip).replace(/[^A-Za-z0-9_-]+/g, "_");
+  a.download = `${safeName}_${Date.now()}.jpg`;
+  a.click();
+});
+$("liveRetryBtn").addEventListener("click", () => {
+  liveState.username = $("liveUser").value;
+  liveState.password = $("livePass").value;
+  if (!liveState.username || !liveState.password) return;
+  $("liveAuthBar").classList.add("hidden");
+  liveState.running = true;
+  liveState.paused = false;
+  $("livePauseBtn").textContent = "Pause";
+  showLiveOverlay("Connecting…", "Retrying with entered credentials…");
+  fetchNextLiveFrame();
+});
+
+// Batch Rename modal events
+$("renModeTpl").addEventListener("click", () => {
+  renameMode = "template";
+  $("renModeTpl").classList.add("active");
+  $("renModeCustom").classList.remove("active");
+  $("renTemplateBox").classList.remove("hidden");
+  renderRenamePreview();
+});
+$("renModeCustom").addEventListener("click", () => {
+  renameMode = "custom";
+  $("renModeCustom").classList.add("active");
+  $("renModeTpl").classList.remove("active");
+  $("renTemplateBox").classList.add("hidden");
+  renderRenamePreview();
+});
+$("renTemplate").addEventListener("input", renderRenamePreview);
+$("renStart").addEventListener("input", renderRenamePreview);
+$("renamePreviewTbody").addEventListener("input", e => {
+  if (!e.target.classList.contains("ren-custom-inp")) return;
+  const idx = Number(e.target.dataset.renIdx);
+  if (renameList[idx]) renameList[idx].newName = e.target.value;
+});
+$("renUseScanPassBtn").addEventListener("click", () => {
+  if (!scanCreds.password) alert("No scan password stored yet.");
+  else $("renPass").value = scanCreds.password;
+});
+$("applyRenameBtn").addEventListener("click", applyBatchRename);
+
+// Time / NTP modal events
+$("timeModePc").addEventListener("click", () => {
+  timeMode = "pc";
+  $("timeModePc").classList.add("active");
+  $("timeModeNtp").classList.remove("active");
+  $("timePcBox").classList.remove("hidden");
+  $("timeNtpBox").classList.add("hidden");
+});
+$("timeModeNtp").addEventListener("click", () => {
+  timeMode = "ntp";
+  $("timeModeNtp").classList.add("active");
+  $("timeModePc").classList.remove("active");
+  $("timeNtpBox").classList.remove("hidden");
+  $("timePcBox").classList.add("hidden");
+});
+$("timeUseScanPassBtn").addEventListener("click", () => {
+  if (!scanCreds.password) alert("No scan password stored yet.");
+  else $("timePass").value = scanCreds.password;
+});
+$("checkTimeBtn").addEventListener("click", () => runTimeAction("check"));
+$("applyTimeBtn").addEventListener("click", () => runTimeAction("sync"));
+$("timeBackBtn").addEventListener("click", () => {
+  $("timeResultStage").classList.add("hidden");
+  $("timeFormStage").classList.remove("hidden");
+});
+
+// Batch Reboot modal events
+$("rebootUseScanPassBtn").addEventListener("click", () => {
+  if (!scanCreds.password) alert("No scan password stored yet.");
+  else $("rebootPass").value = scanCreds.password;
+});
+$("applyRebootBtn").addEventListener("click", applyBatchReboot);
+
+// Modal close buttons, backdrop clicks, Escape key
+document.querySelectorAll("[data-close]").forEach(btn => {
+  btn.addEventListener("click", () => closeModal(btn.dataset.close));
+});
+document.querySelectorAll(".overlay").forEach(ov => {
+  ov.addEventListener("click", e => {
+    if (e.target === ov) closeModal(ov.id);
+  });
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if ($("liveOverlay").classList.contains("open")) {
+      closeModal("liveOverlay");
+    } else {
+      document.querySelectorAll(".overlay.open").forEach(ov => closeModal(ov.id));
+    }
+  }
+});
+
+/* ---------------------------------------------------------- init */
+$("tlsRow").classList.toggle("hidden", $("scheme").value !== "https");
+updateHostEstimate();
+updateActiveRuleSummary();
+
+function setLink(ok, text) {
+  const el = $("serviceState");
+  el.textContent = text;
+  el.className = "link " + (ok ? "ok" : "off");
+}
+
+fetch("/api/health")
+  .then(r => r.json())
+  .then(d => setLink(!!d.ok, d.ok ? `${d.service || "Custom SADP"} v${d.version || "3.0"} connected` : "Helper unavailable"))
+  .catch(() => setLink(false, "Local helper not running"));
+
+fetch("/api/interfaces")
+  .then(r => r.json())
+  .then(d => {
+    const subs = Array.isArray(d.subnets) ? d.subnets : [];
+    if (!subs.length) return;
+    $("localSubnets").innerHTML = subs.map(s =>
+      `<button type="button" class="chip" data-subnet="${esc(s.cidr)}" title="Detected local IP ${esc(s.ip)} — click to add">+ ${esc(s.cidr)}</button>`
+    ).join("");
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
